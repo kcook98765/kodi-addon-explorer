@@ -4,15 +4,9 @@ Browse the add-ons already installed in Kodi, see what they do, and read their d
 
 ## Install Add-on Explorer
 
-### Preferred: install from kcook-lab-repo
+**Available now:** Install the standalone 0.5.3 ZIP below. **Add-on Explorer is not yet listed in the kcook-lab-repo Kodi catalog.**
 
-**Add-on Explorer isn't listed in the repository yet.** Use the direct ZIP below for now. Once Explorer is listed, the repository is the preferred install method because Kodi can find updates for you.
-
-1. Follow the [kcook-lab-repo setup instructions](https://kcook98765.github.io/kcook-lab-repo/) to install the repository in Kodi. Skip this step if you already have it.
-2. In Kodi, go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer**, then select **Install**.
-3. Open **Add-ons → Program add-ons → Add-on Explorer**.
-
-### Available now: install the standalone ZIP
+### Install now: standalone ZIP
 
 **[Download the Add-on Explorer 0.5.3 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.3.zip.sha256)
 
@@ -20,6 +14,14 @@ Use this link, not GitHub's green **Code → Download ZIP** button. Kodi needs t
 
 1. Save the ZIP somewhere your Kodi device can read, such as a USB drive or a file source.
 2. In Kodi, go to **Add-ons → Add-on browser → Install from zip file** and choose the downloaded ZIP. If Kodi asks you to enable **Unknown sources**, do so only if you trust the file, and turn it off again afterward if you don't need it.
+3. Open **Add-ons → Program add-ons → Add-on Explorer**.
+
+### Install from kcook-lab-repo once Explorer is listed
+
+Check the [live kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/) for availability. Once it lists Add-on Explorer for Kodi Omega, this is the preferred installation method because Kodi can find future updates for you:
+
+1. Follow the repository setup instructions on that page if you haven't already added kcook-lab-repo to Kodi.
+2. In Kodi, go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer**, then select **Install**.
 3. Open **Add-ons → Program add-ons → Add-on Explorer**.
 
 ![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
