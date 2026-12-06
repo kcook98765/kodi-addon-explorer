@@ -2,17 +2,27 @@
 
 Browse the add-ons already installed in Kodi, see what they do, and read their documentation without leaving your TV. Add-on Explorer complements Kodi's built-in Add-on Manager. It doesn't install, update, enable, or disable other add-ons.
 
+## Install Add-on Explorer
+
+### Preferred: install from kcook-lab-repo
+
+**Add-on Explorer isn't listed in the repository yet.** Use the direct ZIP below for now. Once Explorer is listed, the repository is the preferred install method because Kodi can find updates for you.
+
+1. Follow the [kcook-lab-repo setup instructions](https://kcook98765.github.io/kcook-lab-repo/) to install the repository in Kodi. Skip this step if you already have it.
+2. In Kodi, go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer**, then select **Install**.
+3. Open **Add-ons → Program add-ons → Add-on Explorer**.
+
+### Available now: install the standalone ZIP
+
 **[Download the Add-on Explorer 0.5.3 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.3.zip.sha256)
 
-Use the link above, **not** GitHub's green **Code → Download ZIP** button. Kodi needs the packaged add-on, not a ZIP of the source repository.
-
-![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
-
-## Install and open
+Use this link, not GitHub's green **Code → Download ZIP** button. Kodi needs the packaged add-on, not a ZIP of the source repository.
 
 1. Save the ZIP somewhere your Kodi device can read, such as a USB drive or a file source.
 2. In Kodi, go to **Add-ons → Add-on browser → Install from zip file** and choose the downloaded ZIP. If Kodi asks you to enable **Unknown sources**, do so only if you trust the file, and turn it off again afterward if you don't need it.
 3. Open **Add-ons → Program add-ons → Add-on Explorer**.
+
+![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
 
 Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, operating systems, and skins haven't been verified for this release. You don't need Kodi Lab, an AI service, or an account to use the add-on.
 
