@@ -1,20 +1,27 @@
 # Kodi Add-on Explorer
 
-This experimental standalone Kodi add-on complements Kodi’s native Add-on Manager with a remote-friendly, read-only inventory and documentation browser.
+Browse the add-ons already installed on Kodi from a TV-friendly custom window. Select a row to see its version, enabled state and summary, or open its bundled README or HELP without leaving Kodi.
 
-## First checkpoint · Kodi Omega
+![Add-on Explorer showing the custom browse and details window](docs/media/explorer-browse.png)
 
-- List and search installed add-ons using Kodi JSON-RPC, including enabled and disabled entries.
-- Open a native details view for the selected add-on. Show available metadata and report unknown provenance honestly.
-- Read a bounded local README or HELP file on demand, with metadata fallback when documentation is absent. No network or telemetry in this checkpoint.
-- Verify the ZIP, unit tests, and native installation and behavior on a managed Kodi 21.3 Omega profile. Broader compatibility is unverified.
+## Try the prototype
 
-Keep the add-on independent of Kodi Lab, the Toolkit, cloud accounts, and AI at runtime. No background services, Kodi database access, changes to other add-ons, or execution of content from documentation. Public GitHub documentation, images, videos, QR codes, and releases are later work. This repository is private during the test.
+This is a private prototype, verified on Kodi 21.3 Omega with Estuary on a managed Linux test profile. Build a ZIP containing the single top-level `script.addonexplorer/` directory. Install it from Kodi's Add-on Manager and launch **Add-on Explorer** under Program add-ons.
 
-## Verified implementation checkpoint
+- Use the directional controls to select an add-on; its details update as focus moves.
+- Choose **Search** to filter by add-on name or ID, **Clear** to restore the full inventory, or **Previous page** and **Next page** to browse.
+- Choose **Local docs** to open a README or HELP packaged with the selected add-on. The plain-text viewer reads a bounded file; it does not retrieve remote content or follow links.
+- **Back** closes the current dialog or exits the Explorer.
 
-The 0.1.0 prototype lists installed add-ons and opens a native details dialog. Search and the local README/HELP viewer are planned, not yet implemented. Run the offline fixture tests with `python3 -m unittest discover -s tests -v`.
+![Add-on Explorer reading its bundled local documentation](docs/media/explorer-local-docs.png)
 
-On managed Kodi 21.3 Omega the exact ZIP was admitted, installed and launched. The native selector showed 32 installed items on the test profile. Selecting an item opened a native text viewer showing its name, ID, version, enabled state and summary; Back returned to Kodi Home. Omega was stopped and the test lease released. Disabled labeling and RPC errors were tested with fixtures; no Windows or other Kodi version is claimed.
+[Download the 17-second native walkthrough](docs/media/explorer-walkthrough.mp4) · H.264, 1280×720, 5 fps.
 
-The Spark Qwen4 retry used isolated OpenCode with a 300-second request timeout, thinking disabled, a 4,096-token output ceiling, and one file per request. Its first source attempt incorrectly used HTTP. A targeted correction produced the in-process JSON-RPC implementation; the manifest metadata and fixture tests were independently reviewed. The successful calls finished well below 300 seconds, so the evidence does not isolate the timeout increase as the cause. The normal OpenCode settings were not changed.
+## Scope and verification
+
+- Native on Omega: installed and launched 0.2.2; verified 32 entries, focus-driven details, opening the selected add-on's local README and returning to the custom browser. The walkthrough shows those actions. Runtime stopped and test lease released.
+- Six offline tests cover the Kodi RPC shape, case-insensitive search, malformed metadata handling at the response boundary, bounded local reads, escaping symlinks and the XML control contract. Native typed search and alternate devices/skins have not been qualified.
+- Spark Qwen4 generated the initial layout and Python in isolated OpenCode. Conformance fixes and native acceptance were independently reviewed.
+- The add-on is standalone at runtime, has no network dependency or telemetry, and does not alter other add-ons.
+
+See the [acceptance plan](docs/acceptance.md) for remaining rich metadata, optional public documentation, multimedia and compatibility work. Run checks with `python3 -m unittest discover -s tests -v`.
