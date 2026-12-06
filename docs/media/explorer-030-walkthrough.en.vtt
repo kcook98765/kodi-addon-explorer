@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.980
+Browse installed add-ons from the custom Kodi window
+
+00:00:03.980 --> 00:00:09.860
+Select a row to read its version, status, and summary
+
+00:00:09.860 --> 00:00:23.810
+Search by name or ID with the on-screen keyboard
+
+00:00:23.810 --> 00:00:32.130
+Review matches, then Clear to restore the full list
+
+00:00:32.130 --> 00:00:37.730
+Local docs opens an indexed view of the packaged README
+
+00:00:37.730 --> 00:00:46.000
+Read a single section as plain, native Kodi text
+
+00:00:46.000 --> 00:00:50.870
+Resources separates local screenshots, docs links, and tutorial references
+
+00:00:50.870 --> 00:00:57.950
+Preview a bundled screenshot without accessing the network
+
+00:00:57.950 --> 00:01:05.010
+Developer info shows declared metadata and dependencies as text
+
+00:01:05.010 --> 00:01:12.500
+Page through the full inventory; Back exits the Explorer

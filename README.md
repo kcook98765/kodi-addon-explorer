@@ -1,33 +1,34 @@
 # Kodi Add-on Explorer
 
-Browse the add-ons already installed on Kodi from a TV-friendly custom window. Select a row to see its version, enabled state and summary, or open its bundled README or HELP without leaving Kodi.
+A TV-friendly, offline browser for the add-ons already installed on Kodi. It complements the native Add-on Manager and does not change or install other add-ons.
 
-![Add-on Explorer showing the custom browse and details window](docs/media/explorer-browse.png)
+![Add-on Explorer 0.3.0 showing the custom browse and details window](docs/media/explorer-030-browse.png)
 
-## Try the prototype
+[Watch the 73-second Kodi walkthrough](docs/media/explorer-030-walkthrough.mp4) · [English captions (WebVTT)](docs/media/explorer-030-walkthrough.en.vtt)
 
-This is a private prototype, verified on Kodi 21.3 Omega with Estuary on a managed Linux test profile. Build a ZIP containing the single top-level `script.addonexplorer/` directory. Install it from Kodi's Add-on Manager and launch **Add-on Explorer** under Program add-ons.
+The native recording shows browse and details, typed remote-control search and Clear, the document section menu and reader, local screenshot preview, Developer info, paging, and Back.
 
-- Use the directional controls to select an add-on; its details update as focus moves.
-- Choose **Search** to filter by add-on name or ID, **Clear** to restore the full inventory, or **Previous page** and **Next page** to browse.
-- Choose **Local docs** to open a README or HELP packaged with the selected add-on. The plain-text viewer reads a bounded file; it does not retrieve remote content or follow links.
-- Choose **Developer info** for declared provider, license, website, forum, source, email and dependencies when present. These are shown as text; they are not opened or used to infer provenance.
-- **Back** closes the current dialog or exits the Explorer.
+## Try 0.3.0
 
-![Add-on Explorer filtering installed add-ons after on-screen keyboard input](docs/media/explorer-search.png)
+Verified on **Kodi 21.3 Omega**, Estuary, in a managed Linux test profile. Build a ZIP that contains the single top-level `script.addonexplorer/` directory, install it from Kodi's Add-on Manager, and launch **Add-on Explorer** under Program add-ons. Kodi Lab and AI are used for development and testing, not required at runtime.
 
-![Add-on Explorer reading its bundled local documentation](docs/media/explorer-local-docs.png)
+| Control | What it does |
+| --- | --- |
+| Browse, Search, Clear | Inspect installed entries, filter by name or ID, restore the list, or page through the inventory. |
+| Local docs | Choose a section or read the entire packaged README or HELP, when present. |
+| Resources | Preview supported bundled PNG/JPEG images, or review documentation and tutorial references as inert text. |
+| Developer info | Read declared provider, website, forum, source, email, license, and required add-ons when supplied. |
+| Back | Close the current viewer or return to Kodi. |
 
-![Native Developer info displaying declared provider and dependencies](docs/media/explorer-developer-info.png)
+![Native section navigator](docs/media/explorer-030-doc-sections.png)
 
-[Download the 17-second native walkthrough of 0.2.2](docs/media/explorer-walkthrough.mp4) · H.264, 1280×720, 5 fps.
+![Native local screenshot preview](docs/media/explorer-030-gallery.png)
 
 ## Scope and verification
 
-- Native on Omega: installed and launched 0.2.2; verified 32 entries, focus-driven details, opening the selected add-on's local README and returning to the custom browser. The walkthrough shows those actions. Runtime stopped and test lease released.
-- On 0.2.3, the native Developer info dialog displayed the selected add-on’s real provider and declared dependency. Local docs still opened; two Back actions returned via Explorer to Kodi Home.
-- Nine offline tests cover the Kodi RPC shape, case-insensitive search, malformed metadata handling at the response boundary, bounded local reads, escaping symlinks and the XML control contract. Using only remote-style directions and Select on native Omega, the on-screen keyboard found 24 of 32 add-ons for `o`, returned no matches for `===`, and Clear restored all 32. Back returned to Kodi Home. Alternate devices and skins have not been qualified.
-- Spark Qwen4 generated the initial layout and Python in isolated OpenCode. Conformance fixes and native acceptance were independently reviewed.
-- The add-on is standalone at runtime, has no network dependency or telemetry, and does not alter other add-ons.
+- The exact 0.3.0 build installed and ran on native Omega. The Explorer listed 32 entries, accepted typed search through remote-style actions, restored the inventory with Clear, opened a named README section, displayed a genuinely packaged screenshot, showed declared developer information, changed inventory page, and returned to Kodi. The runtime was stopped and the test lease released.
+- Twelve offline tests cover inventory RPC, search, bounded document and metadata reads, unsafe XML, escaped symlinks and paths, Markdown section handling, link bounds, and the XML control contract.
+- The reader is a deliberate Markdown subset, not an HTML browser. The app does not fetch remote documentation, open links, or play remote tutorials. Unknown provenance is not guessed. Other Kodi versions, devices and skins have not yet been qualified.
+- Spark Qwen4 drafted the layout, source and Markdown reader using isolated OpenCode. Integration corrections, safety checks and native acceptance were independently reviewed.
 
-See the [acceptance plan](docs/acceptance.md) for remaining rich metadata, optional public documentation, multimedia and compatibility work. Run checks with `python3 -m unittest discover -s tests -v`.
+See the [acceptance plan](docs/acceptance.md) for the remaining public-documentation, multimedia and compatibility work. Run checks with `python3 -m unittest discover -s tests -v`.
