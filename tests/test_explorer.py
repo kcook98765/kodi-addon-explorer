@@ -17,15 +17,64 @@ class ExplorerTest(unittest.TestCase):
             return runpy.run_path(str(ROOT/"default.py"))
     def test_real_rpc_shape_and_disabled(self):
         calls=[]
-        rows=[{"name":"Zeta","addonid":"x.zeta","enabled":True},
-              {"name":"Alpha","addonid":"x.alpha","enabled":False}]
+        rows=[{"name":"Zeta","addonid":"x.zeta","enabled":True,"type":"xbmc.gui.skin"},
+              {"name":"Alpha","addonid":"x.alpha","enabled":False,"type":"xbmc.python.script"}]
         api=self.load({"result":{"addons":rows}},calls)
         got=api["_fetch_installed_addons"]()
         self.assertEqual([r["id"] for r in got],["x.alpha","x.zeta"])
         self.assertIs(got[0]["enabled"],False)
+        self.assertEqual([r["category"] for r in got], ["program", "skin"])
+        self.assertNotIn("type", calls[0]["params"]["properties"])
         self.assertEqual(calls[0]["method"],"Addons.GetAddons")
         self.assertTrue(calls[0]["params"]["installed"])
         self.assertEqual(calls[0]["params"]["enabled"],"all")
+    def test_filters_menu_preserves_search_and_clear_preserves_filters(self):
+        api = self.load()
+        chooser = iter([0, 1, 1, -1, 4])
+        api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=lambda *a, **k:next(chooser))
+        window = api["Explorer"](items=[
+            {"id":"x.alpha", "name":"Alpha", "category":"program", "enabled":True},
+            {"id":"x.beta", "name":"Beta", "category":"skin", "enabled":False},
+        ])
+        window._refresh_list = lambda: None
+        window._query = 'beta'
+        window._page = 2
+        window.onClick(308)
+        self.assertEqual((window._category, window._query, window._page), ('program', 'beta', 0))
+        self.assertEqual(window._view, [])
+        window.onClick(308)
+        self.assertEqual(window._state, 'all')  # cancelled Status dialog
+        window.onClick(301)
+        self.assertEqual([row['id'] for row in window._view], ['x.alpha'])
+        self.assertEqual(window._category, 'program')
+        window._query = 'beta'
+        window.onClick(308)
+        self.assertEqual((window._category, window._query), ('all', 'beta'))
+        self.assertEqual([row['id'] for row in window._view], ['x.beta'])
+
+    def test_empty_results_keep_a_reachable_filter_button(self):
+        api = self.load()
+        window = api["Explorer"](items=[])
+        seen = []
+        control = types.SimpleNamespace(setVisible=lambda _:None, setEnabled=lambda _:None)
+        window.getControl = lambda _:control
+        window._render_details = lambda:None
+        window.setFocusId = seen.append
+        window.getFocusId = lambda:510
+        window._refresh_list()
+        self.assertEqual(seen, [308])
+        window.getFocusId = lambda:300
+        window._refresh_list()
+        self.assertEqual(seen, [308])
+
+    def test_search_cancel_keeps_query(self):
+        api = self.load()
+        api["xbmc"].Keyboard = lambda *a: types.SimpleNamespace(doModal=lambda:None, isConfirmed=lambda:False)
+        window = api["Explorer"](items=[])
+        window._query = 'keep me'
+        window.onClick(300)
+        self.assertEqual(window._query, 'keep me')
+
     def test_rpc_error(self):
         self.assertEqual(self.load({"error":{"code":-1}})["_fetch_installed_addons"](),[])
     def test_id_and_title_filter(self):
@@ -58,7 +107,7 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","300","301","302","303","304","305","306","307","510","511","512","513","514","515"})
+                         {"200","201","202","308","300","301","302","303","304","305","306","307","510","511","512","513","514","515"})
     def test_declared_metadata_only(self):
         api=self.load()
         xml=b"""<addon id="test.addon" provider-name="[B] A developer">

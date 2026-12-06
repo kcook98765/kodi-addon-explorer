@@ -5,7 +5,7 @@ Loads installed addons via xbmc.executeJSONRPC only, renders them in a
 native xbmcgui.WindowXML full-screen window, and can open the local
 README/HELP docs through xbmcgui.Dialog().textviewer.
 
-No network access: no urllib/socket/HTTP/subprocess imports anywhere.
+Inventory and local resources stay offline. Public GitHub lookup is explicit.
 """
 
 import json
@@ -17,6 +17,7 @@ import xbmcgui
 import xbmcvfs
 
 from explorer_metadata import parse_metadata
+from inventory import CATEGORIES, LOCATIONS, ORDERS, STATES, browse, category, location
 from docs_reader import references, sections
 from local_media import resolve_image
 from public_targets import github_repo
@@ -31,6 +32,8 @@ BTN_SEARCH_ID = 300
 BTN_CLEAR_ID = 301
 BTN_DOCS_ID = 302
 BTN_CLOSE_ID = 303
+BTN_FILTER_ID = 308
+FILTER_SUMMARY_ID = 202
 
 LOCAL_DOC_NAMES = ('README.md', 'README.txt', 'README', 'HELP.md', 'HELP.txt')
 MAX_DOC_BYTES = 65536 + 1
@@ -172,19 +175,33 @@ def _fetch_installed_addons():
     data = result.get('addons') if isinstance(result, dict) else None
     if not isinstance(data, list):
         return []
+    def translate(path):
+        if not path.startswith('special://'):
+            return path
+        try:
+            return xbmcvfs.translatePath(path)
+        except (RuntimeError, ValueError):
+            return ''
+
+    system = translate('special://xbmc/addons')
+    user = translate('special://home/addons')
     rows = []
     for item in data:
         if not isinstance(item, dict):
             continue
+        path = item.get('path')
+        path = path if isinstance(path, str) else ''
         rows.append({
             'id': clean(item.get('addonid')),
             'name': clean(item.get('name')),
             'version': clean(item.get('version')),
             'enabled': item.get('enabled'),
             'summary': clean(item.get('summary')),
-            'path': clean(item.get('path')),
+            'path': path,
+            'category': category(item.get('type')),
+            'location': location(translate(path), system, user),
         })
-    return sorted(filter_rows(rows, ''), key=lambda row: (row['name'].casefold(), row['id'].casefold()))
+    return browse(filter_rows(rows, ''))
 
 
 class ImagePreview(xbmcgui.WindowXMLDialog):
@@ -324,9 +341,49 @@ class Explorer(xbmcgui.WindowXML):
             rows = []
         self._rows = [r for r in rows if isinstance(r, dict)]
         self._query = ''
-        self._view = list(self._rows)
+        self._category = 'all'
+        self._state = 'all'
+        self._location = 'all'
+        self._order = 'az'
+        self._view = browse(filter_rows(self._rows, self._query))
         self._pos = 0
         self._page = 0
+
+    def _apply_browser_options(self):
+        self._view = browse(filter_rows(self._rows, self._query), self._category,
+                            self._state, self._location, self._order)
+        self._page = 0
+        self._refresh_list()
+
+    def _filters(self):
+        dialog = xbmcgui.Dialog()
+        groups = (
+            ('Category', '_category', {'all': 'All categories', **CATEGORIES}),
+            ('Status', '_state', {'all': 'Any status', **STATES}),
+            ('Location', '_location', {'all': 'Any location', **LOCATIONS}),
+            ('Sort', '_order', ORDERS),
+        )
+        choice = dialog.select('Filters & sort',
+                               [label + ': ' + options[getattr(self, attr)]
+                                for label, attr, options in groups] + ['Reset filters and sort'])
+        if choice < 0:
+            return
+        if choice == len(groups):
+            self._category = self._state = self._location = 'all'
+            self._order = 'az'
+        else:
+            label, attr, options = groups[choice]
+            if attr == '_category':
+                active = {row['category'] for row in self._rows}
+                options = {key: value for key, value in options.items()
+                           if key in active or key in ('all', self._category)}
+            keys = list(options)
+            new = dialog.select(label, list(options.values()),
+                                preselect=keys.index(getattr(self, attr)))
+            if new < 0:
+                return
+            setattr(self, attr, keys[new])
+        self._apply_browser_options()
 
     def _refresh_list(self):
         self._pos = self._page * PAGE_SIZE
@@ -344,6 +401,13 @@ class Explorer(xbmcgui.WindowXML):
             else:
                 control.setVisible(False)
                 control.setEnabled(False)
+        if not self._view:
+            try:
+                focus = self.getFocusId()
+            except RuntimeError:
+                focus = None
+            if focus is None or ROW_FIRST <= focus < ROW_FIRST + PAGE_SIZE:
+                self.setFocusId(BTN_FILTER_ID)
         self._render_details()
 
     def _selected(self):
@@ -353,16 +417,24 @@ class Explorer(xbmcgui.WindowXML):
         name_box = self.getControl(DETAIL_TEXT_ID)
         label_box = self.getControl(DETAIL_LABEL_ID)
         pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
-        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons   |   Page {self._page+1}/{pages}' + (f'   |   Search: {self._query}' if self._query else ''))
+        filters = [labels[key] for key, labels in ((self._category, CATEGORIES),
+                   (self._state, STATES), (self._location, LOCATIONS)) if key != 'all']
+        summary = (' • '.join(filters) + '  |  ') if filters else ''
+        self.getControl(FILTER_SUMMARY_ID).setLabel(summary + 'Sort: ' + ORDERS[self._order])
+        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons   |   Page {self._page+1}/{pages}' + (f'   |   Search: {self._query[:28]}' if self._query else ''))
         row = self._selected()
         if not row:
-            name_box.setText('No matching add-ons. Clear search to restore the list.' if self._query else 'No installed add-ons were returned by Kodi.')
+            name_box.setText('No matching add-ons. Clear search or reset filters to broaden the list.'
+                             if self._rows else 'No installed add-ons were returned by Kodi.')
             return
         title = clean(row.get('name')) or clean(row.get('id')) or 'Unknown'
         state = row.get('enabled')
         status = 'Enabled' if state is True else 'Disabled' if state is False else 'Unknown'
         parts = [title, '', 'ID: ' + (clean(row.get('id')) or 'Unknown'), 'Version: ' + (clean(row.get('version')) or 'Unknown'),
-                 'Status: ' + status, '', clean(row.get('summary')) or 'No summary available.']
+                 'Status: ' + status,
+                 'Category: ' + CATEGORIES.get(row.get('category'), 'Unknown'),
+                 'Location: ' + LOCATIONS.get(row.get('location'), 'Unknown'),
+                 '', clean(row.get('summary')) or 'No summary available.']
         name_box.setText('\n'.join(parts))
 
     def onInit(self):
@@ -372,19 +444,19 @@ class Explorer(xbmcgui.WindowXML):
         if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
             self.onFocus(controlId)
         elif controlId == BTN_SEARCH_ID:
-            dialog = xbmcgui.Dialog()
-            query = dialog.input('Search add-ons', self._query, type=xbmcgui.INPUT_ALPHANUM)
-            self._query = clean(query)
-            self._view = filter_rows(self._rows, self._query)
-            self._page = 0
-            self._refresh_list()
+            keyboard = xbmc.Keyboard(self._query, 'Search add-ons')
+            keyboard.doModal()
+            if keyboard.isConfirmed():
+                self._query = clean(keyboard.getText())
+                self._apply_browser_options()
         elif controlId == BTN_CLEAR_ID:
             self._query = ''
-            self._view = list(self._rows)
-            self._page = 0
-            self._refresh_list()
+            self._apply_browser_options()
+        elif controlId == BTN_FILTER_ID:
+            self._filters()
         elif controlId == BTN_DOCS_ID:
-            _read_docs(self._selected(), xbmcgui.Dialog())
+            if self._selected():
+                _read_docs(self._selected(), xbmcgui.Dialog())
         elif controlId == 307:
             playback = _resources(self._selected(), xbmcgui.Dialog())
             if playback:
@@ -392,7 +464,8 @@ class Explorer(xbmcgui.WindowXML):
                 xbmc.Player().play(playback)
         elif controlId == 306:
             row = self._selected()
-            xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
+            if row:
+                xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
         elif controlId in (304, 305):
             pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
             self._page = max(0,min(pages-1,self._page+(1 if controlId==305 else -1)))

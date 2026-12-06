@@ -4,11 +4,11 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 
 | Release slice | Acceptance |
 | --- | --- |
-| Native browse | Use a standalone full-screen remote-friendly Kodi window; readable at TV distance. List installed add-ons and their enabled state without changing them. Search by name or ID, clear search, open details and exit with Back. |
+| Native browse | Use a standalone full-screen remote-friendly Kodi window; readable at TV distance. List installed add-ons and their enabled state without changing them. Search by name or ID, combine category/status/location filters, sort, reset filters without losing search, open details and exit with Back. Never guess the repository from a path. |
 | Offline documentation | Open the selected add-on's own README or HELP on demand. Limit reads, confine paths to that add-on, treat text as untrusted, label missing or truncated docs, and keep details useful offline. |
 | Rich metadata and docs | Show declared forum, developer contact, website, license, dependencies and assets when reliably available. Distinguish unknown provenance and documentation versions. Add native heading/navigation support rather than a general HTML browser. |
 | Optional public doc retrieval | Off by default until qualified. Start with declared public GitHub sources over HTTPS; validate redirects and destination, prefer the installed version, bound requests and cache, and handle disabled networking gracefully. No telemetry or inventory uploads. |
-| Images, video and support | Lazy screenshots and local documentation images first. Qualify optional YouTube integration, playable direct media and absent-provider fallbacks. Consider QR/external browser actions separately; never automatically execute links. |
+| Images, video and support | Lazy screenshots and local documentation images first. Qualify optional YouTube integration, playable direct media and absent-provider fallbacks. QR codes are on hold; external browser actions are outside the current scope. Never automatically execute links. |
 | Compatibility and media | First verify Omega 21.3 on managed Linux. Later qualify other Kodi generations, skins and devices independently. Capture accurate PNGs and a short walkthrough from the exact verified version. Review before publishing. |
 
 ## First custom-window evidence

@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addon id="script.addonexplorer" name="Add-on Explorer" version="0.4.0" provider-name="Add-on Explorer contributors">
+<addon id="script.addonexplorer" name="Add-on Explorer" version="0.5.0" provider-name="Add-on Explorer contributors">
   <requires>
     <import addon="xbmc.python" version="3.0.0" />
   </requires>
   <extension point="xbmc.python.script" library="default.py" />
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">Browse installed Kodi add-ons</summary>
-    <description lang="en_GB">Inspect installed add-on names, versions, enabled status, and summaries.</description>
+    <description lang="en_GB">Browse, search, filter, and sort installed add-ons and their documentation.</description>
     <platform>all</platform>
     <assets>
       <screenshot>resources/preview.jpg</screenshot>

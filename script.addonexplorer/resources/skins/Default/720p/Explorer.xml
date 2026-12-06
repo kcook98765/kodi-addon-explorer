@@ -59,7 +59,7 @@
       <description>Search control</description>
       <left>72</left>
       <top>548</top>
-      <width>150</width>
+      <width>114</width>
       <height>52</height>
       <label>Search</label>
       <font>font20</font>
@@ -73,9 +73,9 @@
     </control>
     <control type="button" id="301">
       <description>Clear control</description>
-      <left>238</left>
+      <left>194</left>
       <top>548</top>
-      <width>150</width>
+      <width>114</width>
       <height>52</height>
       <label>Clear</label>
       <font>font20</font>
@@ -83,22 +83,38 @@
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
       <onleft>300</onleft>
-      <onright>302</onright>
+      <onright>308</onright>
       <onup>303</onup>
+      <ondown>510</ondown>
+    </control>
+    <control type="button" id="308">
+      <description>Filters and sort</description>
+      <left>316</left>
+      <top>548</top>
+      <width>114</width>
+      <height>52</height>
+      <label>Filters</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+      <onleft>301</onleft>
+      <onright>302</onright>
+      <onup>510</onup>
       <ondown>510</ondown>
     </control>
     <control type="button" id="302">
       <description>Local docs control</description>
-      <left>404</left>
+      <left>438</left>
       <top>548</top>
-      <width>150</width>
+      <width>114</width>
       <height>52</height>
       <label>Local docs</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>301</onleft>
+      <onleft>308</onleft>
       <onright>304</onright>
       <onup>300</onup>
       <ondown>510</ondown>
@@ -150,12 +166,21 @@
     <control type="label" id="201">
       <description>Header status label</description>
       <left>624</left>
-      <top>586</top>
+      <top>578</top>
       <width>584</width>
       <height>28</height>
       <label>Ready</label>
       <font>font20</font>
       <textcolor>FF72D7D4</textcolor>
+      <align>left</align>
+    </control>
+    <control type="label" id="202">
+      <left>624</left>
+      <top>602</top>
+      <width>584</width>
+      <height>18</height>
+      <font>font14</font>
+      <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
     </control>
     <control type="image">
@@ -171,7 +196,7 @@
       <top>652</top>
       <width>1152</width>
       <height>26</height>
-      <label>Up to Search  •  Right to Local docs  •  Back to exit</label>
+      <label>Filters: category, status, location &amp; sort  •  Clear: search only  •  Back: exit</label>
       <font>font14</font>
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
