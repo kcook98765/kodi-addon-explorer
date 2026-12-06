@@ -1,48 +1,34 @@
-# Kodi Add-on Explorer
+# Add-on Explorer for Kodi
 
-A TV-friendly, offline browser for the add-ons already installed on Kodi. It complements the native Add-on Manager and does not change or install other add-ons.
+Browse the add-ons already installed in Kodi, see what they do, and read their documentation without leaving your TV. Add-on Explorer complements Kodi's built-in Add-on Manager. It doesn't install, update, enable, or disable other add-ons.
 
-![Add-on Explorer 0.5.0 showing the Programs filter and an installed add-on’s details](docs/media/explorer-050-programs.png)
+**[Download the Add-on Explorer 0.5.1 ZIP](https://github.com/kcook98765/kodi-addon-explorer/raw/main/downloads/script.addonexplorer-0.5.1.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.1.zip.sha256)
 
-[Watch the 73-second Kodi walkthrough](docs/media/explorer-030-walkthrough.mp4) · [English captions (WebVTT)](docs/media/explorer-030-walkthrough.en.vtt)
+Use the link above, **not** GitHub's green **Code → Download ZIP** button. Kodi needs the packaged add-on, not a ZIP of the source repository.
 
-The **0.3.0** native recording shows browse and details, typed remote-control search and Clear, the document section menu and reader, local screenshot preview, Developer info, paging, and Back.
+![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-051-programs.png)
 
-## Try 0.5.0
+## Install and open
 
-Verified on **Kodi 21.3 Omega**, Estuary, in a managed Linux test profile. Build a ZIP that contains the single top-level `script.addonexplorer/` directory, install it from Kodi's Add-on Manager, and launch **Add-on Explorer** under Program add-ons. Kodi Lab and AI are used for development and testing, not required at runtime.
+1. Save the ZIP somewhere your Kodi device can read, such as a USB drive or a file source.
+2. In Kodi, go to **Add-ons → Add-on browser → Install from zip file** and choose the downloaded ZIP. If Kodi asks you to enable **Unknown sources**, do so only if you trust the file, and turn it off again afterward if you don't need it.
+3. Open **Add-ons → Program add-ons → Add-on Explorer**.
 
-| Control | What it does |
-| --- | --- |
-| Browse, Search, Clear | Inspect installed entries, search by name or ID, and page through matches. Clear removes the search text, not the filters. |
-| Filters | Combine category, enabled status, and install location. Sort by name (A-Z or Z-A), category, or add-on ID. Reset filters and sort keeps the search text. Selections last until you exit the add-on. |
-| Local docs | Choose a section or read the entire packaged README or HELP, when present. |
-| Resources | Preview bundled PNG/JPEG images, review inert documentation links, play a tutorial, or explicitly request a public GitHub README. |
-| Developer info | Read declared provider, website, forum, source, email, license, and required add-ons when supplied. |
-| Back | Close the current viewer or return to Kodi. |
+Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, operating systems, and skins haven't been verified for this release. You don't need Kodi Lab, an AI service, or an account to use the add-on.
 
-Location comes from the installed path reported by [Kodi’s add-on API](https://kodi.wiki/view/JSON-RPC_API/v13.5#Addons.GetAddons). It identifies the Kodi installation folder or user add-ons folder when unambiguous, not the repository or who installed it.
+## What you can do
 
-![Native filter and sort menu](docs/media/explorer-050-filters.png)
+- Search by name or add-on ID. Use **Filters** to narrow by category, enabled status, or install location, or change the sort order. **Clear** removes the search text without clearing your filters.
+- Read packaged README or HELP files by section. **Developer info** shows the website, forum, license, and other details when the selected add-on declares them. The install location doesn't tell you which repository supplied an add-on.
+- Under **Resources**, preview supported local images, view documentation links, or play a bundled tutorial when one is available.
+- Optionally look up a README from a declared public GitHub repository. Explorer asks before contacting GitHub and tries the installed version first. A default-branch README is optional and may not match your version. YouTube tutorials require a separately installed, enabled Kodi YouTube add-on; that playback path hasn't been verified live.
 
-![Native section navigator](docs/media/explorer-030-doc-sections.png)
+The inventory, filters, and local resources work offline. Explorer doesn't contact a server in the background or send your add-on inventory to GitHub.
 
-![Native local screenshot preview](docs/media/explorer-030-gallery.png)
+[Watch the 73-second walkthrough of an earlier build](docs/media/explorer-030-walkthrough.mp4) · [English captions](docs/media/explorer-030-walkthrough.en.vtt)
 
-## Optional online features
+## Help and source
 
-- **Resources → GitHub README (online)** asks before contacting GitHub. It sends only the declared public repository and installed version; no credentials or inventory. The installed version’s named refs are checked first. If none match, the default branch is a separate opt-in and is labeled version-unverified. Non-GitHub or undeclared sources are not fetched.
-- **Resources → Play a tutorial** plays supported local MP4/WebM files bundled inside the selected add-on. Eligible YouTube links use Kodi's already installed and enabled YouTube add-on after an additional prompt; Explorer does not configure or install it. Arbitrary remote files and plugin URLs are not executed.
+If something fails, [open an issue](https://github.com/kcook98765/kodi-addon-explorer/issues) with your Kodi version, device or operating system, and the steps that led to the problem. Please remove account details, keys, and private paths from logs and screenshots.
 
-![Native bundled tutorial chooser](docs/media/explorer-040-tutorial.png)
-
-## Scope and verification
-
-- The exact 0.3.0 build installed and ran on native Omega. The Explorer listed 32 entries, accepted typed search through remote-style actions, restored the inventory with Clear, opened a named README section, displayed a genuinely packaged screenshot, showed declared developer information, changed inventory page, and returned to Kodi. The runtime was stopped and the test lease released.
-- The 0.4.0 native test refused an add-on without a declared source, played the packaged MP4 in Kodi’s fullscreen video player, and restored the stopped runtime. The public GitHub helper fetched Kodi’s README at the exact `21.3-Omega` ref from the MS-A2 host; online retrieval inside Kodi and live YouTube playback were not qualified.
-- The exact 0.5.0 package (SHA-256 `fd8b12ac793bc93d56bdbd19faa21c7799d4ecb3451709aa817b47bcc214d3b3`) was installed on Omega. Remote controls applied a category and a location, handled zero matches with combined filters, reset filters, reversed the name order, typed and cleared a search, and returned to Kodi. The test runtime was stopped and its lease released.
-- Twenty-six offline tests cover combined inventory filters, sort order, menu and search cancellation, empty-list focus recovery, location boundaries, and the existing document and media protections.
-- The reader is a deliberate Markdown subset, not an HTML browser. The app does not fetch or play anything automatically; its supported online actions are listed above. Unknown provenance is not guessed. Other Kodi versions, devices and skins have not yet been qualified.
-- Spark Qwen4 drafted the layout, source and Markdown reader using isolated OpenCode. Integration corrections, safety checks and native acceptance were independently reviewed.
-
-See the [acceptance plan](docs/acceptance.md) for remaining multimedia, compatibility and expanded documentation work. Run checks with `python3 -m unittest discover -s tests -v`.
+Contributors can run `python3 -m unittest discover -s tests` and `python3 scripts/build_zip.py --check` from the repository root. Original Add-on Explorer code and documentation are [MIT-licensed](LICENSE). Kodi and the Estuary interface are shown for demonstration; this project is not affiliated with Team Kodi.

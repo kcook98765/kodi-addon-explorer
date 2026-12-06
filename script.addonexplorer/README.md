@@ -1,19 +1,17 @@
 # Add-on Explorer
-Browse and filter the add-ons already installed in Kodi. Select a row to view its details.
 
-## Search and paging
-Search matches the name or ID. Clear restores the full list. Use Previous page and Next page for large inventories.
+Browse the add-ons already installed in Kodi. Select a row to see its details. Explorer doesn't change other add-ons.
 
-## Documentation and resources
-Local docs opens a section menu for this packaged README. Developer info displays declarations from addon.xml. Resources shows safe bundled screenshots, documentation links, and locally playable tutorial clips.
+## Search and filters
 
-[Play the bundled four-second Explorer preview](resources/tour.mp4)
+Search matches the name or ID. Filters narrows the inventory by category, enabled status, or install location, and lets you change the sort order. Clear removes only the search text. Reset filters and sort keeps the search text. Use Previous page and Next page for large inventories.
 
-GitHub README lookup is off until explicitly requested from Resources. Only a declared public GitHub source qualifies; version-matched tags are tried first. YouTube playback is optional and needs an already enabled Kodi YouTube add-on.
+## Docs and resources
 
-![Previous build showing Developer info](resources/preview.jpg)
+Local docs opens a section menu for the selected add-on's packaged README or HELP, when one is present. Developer info shows declarations such as provider, website, forum, and dependencies. Resources can show local images, documentation links, or tutorials when the selected add-on includes compatible files or links.
 
-## Offline by design
-No account, network, background service, or updates to other add-ons are required. Declared references are not automatically opened.
+## Optional online lookup
 
-Use Back to leave a dialog or exit the Explorer.
+Explorer asks before looking up a README from a declared public GitHub repository. It tries references for the installed version first. You can separately choose the default branch, which may be different. YouTube playback requires the separately installed and enabled Kodi YouTube add-on.
+
+Everything else can be used offline. Use Back to leave a dialog or exit Explorer.
