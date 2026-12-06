@@ -19,6 +19,9 @@ import xbmcvfs
 from explorer_metadata import parse_metadata
 from docs_reader import references, sections
 from local_media import resolve_image
+from public_targets import github_repo
+from remote_readme import ReadmeError, readme_at_version
+from tutorials import tutorial_target
 
 ROW_FIRST = 510
 PAGE_SIZE = 6
@@ -202,15 +205,10 @@ class ImagePreview(xbmcgui.WindowXMLDialog):
             self.close()
 
 
-def _read_docs(row, dialog):
-    doc, truncated = read_local_doc(_installed_path(row), raw=True)
-    if not doc:
-        dialog.textviewer('Documentation', 'No local README or HELP was found.')
-        return
+def _show_document(doc, title, dialog, truncated=False):
     inventory = sections(doc)
-    title = clean(row.get('name')) or 'Add-on documentation'
     controls = ['Read entire document'] + [name for name, _ in inventory]
-    selected = dialog.select(title + ' — Documentation', controls)
+    selected = dialog.select(title, controls)
     if selected < 0:
         return
     if selected == 0:
@@ -223,11 +221,56 @@ def _read_docs(row, dialog):
     dialog.textviewer(title, body or 'This section is empty.')
 
 
+def _read_docs(row, dialog):
+    doc, truncated = read_local_doc(_installed_path(row), raw=True)
+    if not doc or not row:
+        dialog.textviewer('Documentation', 'No local README or HELP was found.')
+        return
+    _show_document(doc, (clean(row.get('name')) or 'Add-on') + ' — Documentation', dialog, truncated)
+
+
+def _online_readme(row, dialog):
+    # Only the selected add-on’s explicitly declared repository is eligible.
+    source = _manifest_info(row).get('source')
+    repo = github_repo(source)
+    if not repo:
+        dialog.ok('GitHub README', 'No supported public GitHub repository was declared by this add-on.')
+        return
+    name = '/'.join(repo)
+    if not dialog.yesno('Look up public README?', 'Contact GitHub for ' + name + '? This only runs when you choose it.'):
+        return
+    try:
+        result = readme_at_version(source, row.get('version'))
+        if result is None and dialog.yesno('No matching version tag', 'Read the default branch instead? It may not match the installed add-on.'):
+            result = readme_at_version(source, row.get('version'), default=True)
+        if result is None:
+            dialog.ok('GitHub README', 'No public README was returned for the selected reference.')
+            return
+        text, ref = result
+        qualifier = 'tag/ref ' + ref if ref is not None else 'default branch (version unverified)'
+        _show_document(text, 'GitHub: ' + name + ' — ' + qualifier, dialog)
+    except ReadmeError as err:
+        dialog.ok('GitHub README', str(err))
+
+
+def _youtube_ready():
+    query = {'jsonrpc':'2.0','id':1,'method':'Addons.GetAddonDetails',
+             'params':{'addonid':'plugin.video.youtube','properties':['enabled']}}
+    try:
+        result = json.loads(xbmc.executeJSONRPC(json.dumps(query)))
+        return result['result']['addon']['enabled'] is True
+    except (KeyError, TypeError, ValueError, RuntimeError):
+        return False
+
+
 def _resources(row, dialog):
     if not row:
         return
-    choice = dialog.select('Add-on resources', ['Local screenshots', 'Documentation links', 'Tutorial references'])
+    choice = dialog.select('Add-on resources', ['Local screenshots', 'Documentation links', 'Play a tutorial', 'GitHub README (online)'])
     if choice < 0:
+        return
+    if choice == 3:
+        _online_readme(row, dialog)
         return
     local = _installed_path(row)
     doc, _ = read_local_doc(local, raw=True)
@@ -249,17 +292,27 @@ def _resources(row, dialog):
         if ix >= 0:
             label, path = previews[ix]
             ImagePreview('ImagePreview.xml', ADDON_PATH, 'Default', '720p', image_path=path, image_label=label).doModal()
+    elif choice == 1:
+        lines = [clean(label) + '\n' + clean(ref) for kind, label, ref in refs if kind == 'link']
+        dialog.textviewer('Documentation links',
+                          ('View only; links are not opened.\n\n' + '\n\n'.join(lines)) if lines else 'No documentation links were found.')
     else:
-        lines = []
-        for kind, label, ref in refs:
-            if kind != 'link':
-                continue
-            tutorial = ref.lower().split('?',1)[0].endswith(('.mp4','.webm')) or ref.lower().startswith(('https://www.youtube.com/watch?', 'https://youtu.be/'))
-            if tutorial != (choice == 2):
-                continue
-            lines.append(clean(label) + '\n' + clean(ref))
-        dialog.textviewer('Tutorial references' if choice == 2 else 'Documentation links',
-                          ('View only; links are not opened.\n\n' + '\n\n'.join(lines)) if lines else 'No matching references were found.')
+        candidates = [(clean(label), tutorial_target(local, ref)) for kind, label, ref in refs if kind == 'link']
+        playable = [(label, value) for label, value in candidates if value is not None]
+        if not playable:
+            dialog.ok('Play a tutorial', 'No supported packaged MP4/WebM or YouTube links were found.')
+            return
+        index = dialog.select('Play a tutorial', [label + '  •  ' + ('YouTube' if value[0]=='youtube' else 'Local') for label, value in playable])
+        if index < 0:
+            return
+        label, (kind, path) = playable[index]
+        if kind == 'youtube':
+            if not _youtube_ready():
+                dialog.ok('YouTube is not enabled', 'Install and configure the Kodi YouTube add-on separately to play this tutorial.')
+                return
+            if not dialog.yesno('Play using YouTube?', 'Open this video in your existing Kodi YouTube add-on?'):
+                return
+        return path
 
 
 class Explorer(xbmcgui.WindowXML):
@@ -333,7 +386,10 @@ class Explorer(xbmcgui.WindowXML):
         elif controlId == BTN_DOCS_ID:
             _read_docs(self._selected(), xbmcgui.Dialog())
         elif controlId == 307:
-            _resources(self._selected(), xbmcgui.Dialog())
+            playback = _resources(self._selected(), xbmcgui.Dialog())
+            if playback:
+                self.close()
+                xbmc.Player().play(playback)
         elif controlId == 306:
             row = self._selected()
             xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))

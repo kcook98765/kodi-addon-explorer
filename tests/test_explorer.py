@@ -106,3 +106,54 @@ class ExplorerTest(unittest.TestCase):
             self.assertEqual(m.resolve_image(d,"img.jpg"),str(p/"img.jpg"))
             for target in ("../image.jpg","smb://server/img.jpg","//host/img.jpg","non-image.jpg","image.svg"):
                 self.assertIsNone(m.resolve_image(d,target))
+    def test_public_targets_are_strict_and_canonical(self):
+        import public_targets as m
+        self.assertEqual(m.github_repo("https://github.com/xbmc/xbmc.git"),("xbmc","xbmc"))
+        for u in ("https://github.com.evil.invalid/a/b","http://github.com/a/b","https://github.com/a/..","https://github.com/a/%2F","https://user@github.com/a/b","https://github.com/a/b/extra"):
+            self.assertIsNone(m.github_repo(u))
+        self.assertEqual(m.youtube_id("https://youtu.be/dQw4w9WgXcQ?si=abc"),"dQw4w9WgXcQ")
+        self.assertEqual(m.youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),"dQw4w9WgXcQ")
+        for u in ("https://youtube.com/watch-extra?v=dQw4w9WgXcQ","https://youtube.com/watch?v=dQw4w9WgXcQ&v=dQw4w9WgXcQ","plugin://plugin.video.youtube/play/?video_id=dQw4w9WgXcQ","https://youtube.com/watch?v=dQw4w9WgXcQ&list=playlist"):
+            self.assertIsNone(m.youtube_id(u))
+    def test_github_version_default_choice_and_no_authorization_header(self):
+        import base64,io
+        import remote_readme as m
+        from urllib.error import HTTPError
+        class Response(io.BytesIO):
+            def geturl(self): return self.url
+        class Opener:
+            def __init__(self): self.urls=[]
+            def open(self,req,timeout):
+                self.urls.append(req.full_url)
+                self.assert_no_token(req)
+                if "?ref=" in req.full_url:
+                    raise HTTPError(req.full_url,404,"not found",None,None)
+                msg=json.dumps(dict(type="file",encoding="base64",size=2,content=base64.b64encode(b"OK").decode()))
+                r=Response(msg.encode());r.url=req.full_url;return r
+            @staticmethod
+            def assert_no_token(req):
+                assert not req.has_header("Authorization")
+        o=Opener()
+        self.assertIsNone(m.readme_at_version("https://github.com/xbmc/xbmc","1.0",opener=o))
+        self.assertEqual(len(o.urls),2)
+        self.assertTrue(all("ref=" in u for u in o.urls))
+        self.assertEqual(m.readme_at_version("https://github.com/xbmc/xbmc","1.0",default=True,opener=o),("OK",None))
+        self.assertEqual(o.urls[-1],"https://api.github.com/repos/xbmc/xbmc/readme")
+    def test_github_declines_redirect_responses(self):
+        import io,remote_readme as m
+        class Response(io.BytesIO):
+            def geturl(self): return "https://unrelated.invalid/elsewhere"
+        class Opener:
+            def open(self,req,timeout): return Response(b"{}")
+        with self.assertRaises(m.ReadmeError):
+            m.readme_at_version("https://github.com/xbmc/xbmc","1.0",opener=Opener())
+    def test_tutorial_targets_are_confined(self):
+        import tutorials as m
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            (p/"a.mp4").write_bytes(bytes(4)+b"ftyp"+bytes(8))
+            self.assertEqual(m.tutorial_target(d,"a.mp4"),("local",str(p/"a.mp4")))
+            for u in ("../a.mp4","https://example.invalid/a.mp4","smb://host/a.mp4","plugin://malicious/anything"):
+                self.assertIsNone(m.tutorial_target(d,u))
+            self.assertEqual(m.tutorial_target(d,"https://youtu.be/dQw4w9WgXcQ"),
+                             ("youtube","plugin://plugin.video.youtube/play/?video_id=dQw4w9WgXcQ"))
