@@ -157,3 +157,16 @@ class ExplorerTest(unittest.TestCase):
                 self.assertIsNone(m.tutorial_target(d,u))
             self.assertEqual(m.tutorial_target(d,"https://youtu.be/dQw4w9WgXcQ"),
                              ("youtube","plugin://plugin.video.youtube/play/?video_id=dQw4w9WgXcQ"))
+    def test_online_consent_is_required_before_lookup(self):
+        api=self.load()
+        lookup=api["_online_readme"]
+        class Dialog:
+            def yesno(self,*args): return False
+        def unexpected(*args,**kwargs):
+            self.fail("A declined consent must not reach the transport")
+        with patch.dict(lookup.__globals__,{"_manifest_info":lambda row:{"source":"https://github.com/xbmc/xbmc"},"readme_at_version":unexpected}):
+            lookup({"id":"a","version":"21.3-Omega"},Dialog())
+    def test_youtube_requires_installed_enabled_provider(self):
+        self.assertFalse(self.load({"error":{"code":-1}})["_youtube_ready"]())
+        self.assertFalse(self.load({"result":{"addon":{"enabled":False}}})["_youtube_ready"]())
+        self.assertTrue(self.load({"result":{"addon":{"enabled":True}}})["_youtube_ready"]())
