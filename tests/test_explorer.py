@@ -1,44 +1,60 @@
-import json,runpy,sys,types,unittest
+import json,runpy,sys,tempfile,types,unittest
 from pathlib import Path
-APP=Path(__file__).resolve().parents[1]/"script.addonexplorer/default.py"
+from unittest.mock import patch
+from xml.etree import ElementTree as ET
+ROOT=Path(__file__).resolve().parents[1]/"script.addonexplorer"
 class ExplorerTest(unittest.TestCase):
-    def app(self, reply, choice=0):
-        calls={}
-        class Dialog:
-            def select(self,title,items,*a,**kw):
-                calls["items"]=items
-                return choice
-            def textviewer(self,title,message,*a,**kw): calls["details"]=message
-            def ok(self,title,message,*a,**kw): calls["notice"]=message
-            notification=ok
-        def rpc(raw):
-            calls["request"]=json.loads(raw)
+    def load(self,reply=None, calls=None):
+        def rpc(body):
+            if calls is not None: calls.append(json.loads(body))
             return json.dumps(reply)
-        saved={name:sys.modules.get(name) for name in ("xbmc","xbmcgui")}
-        sys.modules["xbmc"]=types.SimpleNamespace(executeJSONRPC=rpc)
-        sys.modules["xbmcgui"]=types.SimpleNamespace(Dialog=Dialog)
-        try: runpy.run_path(str(APP),run_name="__main__")
-        finally:
-            for k,v in saved.items():
-                if v is None: sys.modules.pop(k,None)
-                else: sys.modules[k]=v
-        return calls
-    def test_inventory_and_details(self):
-        rows=[{"name":"Zeta","addonid":"z","enabled":True,"version":"2"},
-              {"name":"[B]alpha","addonid":"script.alpha","enabled":False,"version":"1","summary":"[COLOR red]summary"}]
-        c=self.app({"result":{"addons":rows}})
-        self.assertEqual(c["request"]["method"],"Addons.GetAddons")
-        self.assertEqual(c["request"]["params"]["installed"],True)
-        self.assertEqual(c["request"]["params"]["enabled"],"all")
-        self.assertIn("alpha",c["items"][0].lower())
-        self.assertIn("disabled",c["items"][0].lower())
-        self.assertIn("script.alpha",c["details"])
-        self.assertNotIn("[B]",c["items"][0])
-        self.assertNotIn("[COLOR red]",c["details"])
-    def test_empty_inventory(self):
-        self.assertIn("notice",self.app({"result":{"addons":[]}}))
+        mods={"xbmc":types.SimpleNamespace(executeJSONRPC=rpc),
+              "xbmcaddon":types.SimpleNamespace(Addon=lambda:types.SimpleNamespace(getAddonInfo=lambda _:str(ROOT))),
+              "xbmcgui":types.SimpleNamespace(WindowXML=object),
+              "xbmcvfs":types.SimpleNamespace(translatePath=lambda p:p)}
+        with patch.dict(sys.modules,mods):
+            return runpy.run_path(str(ROOT/"default.py"))
+    def test_real_rpc_shape_and_disabled(self):
+        calls=[]
+        rows=[{"name":"Zeta","addonid":"x.zeta","enabled":True},
+              {"name":"Alpha","addonid":"x.alpha","enabled":False}]
+        api=self.load({"result":{"addons":rows}},calls)
+        got=api["_fetch_installed_addons"]()
+        self.assertEqual([r["id"] for r in got],["x.alpha","x.zeta"])
+        self.assertIs(got[0]["enabled"],False)
+        self.assertEqual(calls[0]["method"],"Addons.GetAddons")
+        self.assertTrue(calls[0]["params"]["installed"])
+        self.assertEqual(calls[0]["params"]["enabled"],"all")
     def test_rpc_error(self):
-        self.assertIn("notice",self.app({"error":{"code":-1}}))
-    def test_back_does_not_open_details(self):
-        c=self.app({"result":{"addons":[{"name":"A","addonid":"a","enabled":True}]}},choice=-1)
-        self.assertNotIn("details",c)
+        self.assertEqual(self.load({"error":{"code":-1}})["_fetch_installed_addons"](),[])
+    def test_id_and_title_filter(self):
+        api=self.load()
+        rows=[{"id":"script.alpha","name":"Alpha"},{"id":"script.b","name":"Bravo"}]
+        self.assertEqual(api["filter_rows"](rows,"SCRIPT.A"),rows[:1])
+        self.assertEqual(api["filter_rows"](rows,"BRAV"),rows[1:])
+        self.assertEqual(api["filter_rows"](rows,"nothing"),[])
+    def test_markup_and_bounded_local_read(self):
+        api=self.load()
+        self.assertEqual(api["clean"]("[B]unsafe[/B]"),"(B)unsafe(/B)")
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            (p/"README.md").write_bytes(b"[B]"+b"z"*66000)
+            text,truncated=api["read_local_doc"](d)
+            self.assertTrue(truncated)
+            self.assertEqual(len(text),65536)
+            self.assertTrue(text.startswith("(B)"))
+    def test_escaping_symlink_ignored(self):
+        api=self.load()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d); inner=p/"addon"; inner.mkdir()
+            outside=p/"private.txt"; outside.write_text("outside")
+            (inner/"README.md").symlink_to(outside)
+            (inner/"HELP.txt").write_text("inside")
+            self.assertEqual(api["read_local_doc"](str(inner)),("inside",False))
+            (inner/"HELP.txt").unlink()
+            self.assertEqual(api["read_local_doc"](str(inner)),(None,None))
+    def test_xml_control_contract(self):
+        root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
+        self.assertEqual(root.findtext("defaultcontrol"),"50")
+        self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
+                         {"50","200","201","300","301","302","303"})

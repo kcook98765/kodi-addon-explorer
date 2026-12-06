@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='utf-8'?>
+<window width="1280" height="720">
+  <defaultcontrol always="true">50</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1280</width>
+      <height>720</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF0B1119</colordiffuse>
+    </control>
+    <control type="image">
+      <left>48</left>
+      <top>38</top>
+      <width>1184</width>
+      <height>56</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF111C2A</colordiffuse>
+    </control>
+    <control type="label">
+      <left>64</left>
+      <top>48</top>
+      <width>800</width>
+      <height>40</height>
+      <label>ADD-ON EXPLORER</label>
+      <font>font30_title</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+    </control>
+    <control type="image">
+      <left>64</left>
+      <top>94</top>
+      <width>240</width>
+      <height>3</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF2AA7A3</colordiffuse>
+    </control>
+    <control type="image">
+      <left>48</left>
+      <top>118</top>
+      <width>520</width>
+      <height>506</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF121D2C</colordiffuse>
+    </control>
+    <control type="label">
+      <left>72</left>
+      <top>138</top>
+      <width>440</width>
+      <height>28</height>
+      <label>BROWSE ADD-ONS</label>
+      <font>font20</font>
+      <textcolor>FF9FD8DA</textcolor>
+      <align>left</align>
+    </control>
+    <control type="button" id="300">
+      <description>Search control</description>
+      <left>72</left>
+      <top>548</top>
+      <width>150</width>
+      <height>52</height>
+      <label>Search</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+      <onleft>303</onleft>
+      <onright>301</onright>
+      <onup>302</onup>
+      <ondown>50</ondown>
+    </control>
+    <control type="button" id="301">
+      <description>Clear control</description>
+      <left>238</left>
+      <top>548</top>
+      <width>150</width>
+      <height>52</height>
+      <label>Clear</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+      <onleft>300</onleft>
+      <onright>302</onright>
+      <onup>303</onup>
+      <ondown>50</ondown>
+    </control>
+    <control type="button" id="302">
+      <description>Local docs control</description>
+      <left>404</left>
+      <top>548</top>
+      <width>150</width>
+      <height>52</height>
+      <label>Local docs</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+      <onleft>301</onleft>
+      <onright>303</onright>
+      <onup>300</onup>
+      <ondown>50</ondown>
+    </control>
+    <control type="button" id="303">
+      <description>Close control</description>
+      <left>404</left>
+      <top>118</top>
+      <width>150</width>
+      <height>44</height>
+      <label>Close</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+      <onleft>302</onleft>
+      <onright>300</onright>
+      <onup>301</onup>
+      <ondown>50</ondown>
+    </control>
+    <control type="list" id="50">
+      <description>Browse list</description>
+      <left>72</left>
+      <top>178</top>
+      <width>472</width>
+      <height>344</height>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>300</onup>
+      <ondown>50</ondown>
+      <itemlayout height="56" width="472">
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>472</width>
+          <height>56</height>
+          <texture>white.png</texture>
+          <colordiffuse>FF1A2638</colordiffuse>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>8</top>
+          <width>430</width>
+          <height>22</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font20</font>
+          <textcolor>FFEAF4F6</textcolor>
+          <align>left</align>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>32</top>
+          <width>430</width>
+          <height>18</height>
+          <label>$INFO[ListItem.Label2]</label>
+          <font>font14</font>
+          <textcolor>FF9FB2C0</textcolor>
+          <align>left</align>
+        </control>
+      </itemlayout>
+      <focusedlayout height="56" width="472">
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>472</width>
+          <height>56</height>
+          <texture>white.png</texture>
+          <colordiffuse>FF146D75</colordiffuse>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>6</width>
+          <height>56</height>
+          <texture>white.png</texture>
+          <colordiffuse>FF3ED0CC</colordiffuse>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>8</top>
+          <width>430</width>
+          <height>22</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font20</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <align>left</align>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>32</top>
+          <width>430</width>
+          <height>18</height>
+          <label>$INFO[ListItem.Label2]</label>
+          <font>font14</font>
+          <textcolor>FFDDF7F7</textcolor>
+          <align>left</align>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="image">
+      <left>600</left>
+      <top>118</top>
+      <width>632</width>
+      <height>506</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF121D2C</colordiffuse>
+    </control>
+    <control type="label">
+      <left>624</left>
+      <top>138</top>
+      <width>560</width>
+      <height>28</height>
+      <label>DETAILS</label>
+      <font>font20</font>
+      <textcolor>FF9FD8DA</textcolor>
+      <align>left</align>
+    </control>
+    <control type="textbox" id="200">
+      <description>Details text box</description>
+      <left>624</left>
+      <top>178</top>
+      <width>584</width>
+      <height>390</height>
+      <font>font20</font>
+      <textcolor>FFEAF4F6</textcolor>
+      <scrolltime>200</scrolltime>
+    </control>
+    <control type="label" id="201">
+      <description>Header status label</description>
+      <left>624</left>
+      <top>586</top>
+      <width>584</width>
+      <height>28</height>
+      <label>Ready</label>
+      <font>font20</font>
+      <textcolor>FF72D7D4</textcolor>
+      <align>left</align>
+    </control>
+    <control type="image">
+      <left>48</left>
+      <top>646</top>
+      <width>1184</width>
+      <height>38</height>
+      <texture>white.png</texture>
+      <colordiffuse>FF111C2A</colordiffuse>
+    </control>
+    <control type="label">
+      <left>64</left>
+      <top>652</top>
+      <width>1152</width>
+      <height>26</height>
+      <label>Help: Left/Right move between browse and details actions. Up reaches Search. Local docs opens documentation. Close exits.</label>
+      <font>font14</font>
+      <textcolor>FFAFC0CC</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+    </control>
+  </controls>
+</window>

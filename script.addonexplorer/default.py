@@ -1,65 +1,244 @@
+# -*- coding: utf-8 -*-
+"""Standalone full-screen Kodi Omega XML window addon (default.py).
+
+Loads installed addons via xbmc.executeJSONRPC only, renders them in a
+native xbmcgui.WindowXML full-screen window, and can open the local
+README/HELP docs through xbmcgui.Dialog().textviewer.
+
+No network access: no urllib/socket/HTTP/subprocess imports anywhere.
+"""
+
 import json
+from pathlib import Path
+
 import xbmc
+import xbmcaddon
 import xbmcgui
+import xbmcvfs
+
+WINDOW_ID = 50
+DETAIL_TEXT_ID = 200
+DETAIL_LABEL_ID = 201
+BTN_SEARCH_ID = 300
+BTN_CLEAR_ID = 301
+BTN_DOCS_ID = 302
+BTN_CLOSE_ID = 303
+
+LOCAL_DOC_NAMES = ('README.md', 'README.txt', 'README', 'HELP.md', 'HELP.txt')
+MAX_DOC_BYTES = 65536 + 1
+
+# Addon path resolved via the running addon instance (safe even without addon.xml).
+try:
+    ADDON_PATH = xbmcaddon.Addon().getAddonInfo('path')
+except Exception:
+    ADDON_PATH = str(Path(__file__).resolve().parent)
 
 
-def get_installed_addons():
-    request = {"jsonrpc": "2.0", "id": 1, "method": "Addons.GetAddons", "params": {"installed": True, "enabled": "all", "properties": ["name", "version", "enabled", "summary"]}}
-    response = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
-    if "result" not in response or "addons" not in response["result"]:
+def clean(value):
+    """Return a sanitized, stripped unicode string; any non-string becomes ''."""
+    if value is None:
+        return ''
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, (int, float)):
+        return str(value)
+    if not isinstance(value, str):
+        return ''
+    return value.replace('[', '(').replace(']', ')').strip()
+
+
+def filter_rows(rows, query):
+    """Case-insensitive title/ID filter. Invalid rows are dropped."""
+    needle = clean(query).casefold()
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = clean(row.get('name'))
+        ident = clean(row.get('id')).casefold()
+        if not title and not ident:
+            continue
+        if needle and needle not in title.casefold() and needle not in ident:
+            continue
+        result.append(row)
+    return result
+
+
+def read_local_doc(base_dir):
+    """Read the first existing local doc file under base_dir.
+
+    Searches fixed names in order; verifies each candidate resolves inside
+    the resolved base directory (rejects traversal and escaping symlinks);
+    reads at most 65536+1 bytes and decodes with replacement.
+    Returns (text, truncated) or (None, None) when no readable doc exists.
+    """
+    if not base_dir:
+        return None, None
+    try:
+        base = Path(str(base_dir)).resolve()
+    except (OSError, ValueError, RuntimeError):
+        return None, None
+    if not base.is_dir():
+        return None, None
+    for name in LOCAL_DOC_NAMES:
+        candidate = base / name
+        try:
+            resolved = candidate.resolve()
+        except Exception:
+            continue
+        try:
+            resolved.relative_to(base)
+        except ValueError:
+            continue
+        if not resolved.is_file():
+            continue
+        try:
+            with resolved.open('rb') as doc:
+                data = doc.read(MAX_DOC_BYTES)
+        except Exception:
+            continue
+        truncated = len(data) >= MAX_DOC_BYTES
+        text = data[:65536].decode('utf-8', errors='replace')
+        return clean(text), truncated
+    return None, None
+
+
+def _fetch_installed_addons():
+    """Return installed addons via Addons.GetAddons JSON-RPC; no network."""
+    params = {
+        'installed': True,
+        'enabled': 'all',
+        'properties': ['name', 'version', 'enabled', 'summary', 'path'],
+    }
+    try:
+        raw = xbmc.executeJSONRPC(
+            json.dumps({'jsonrpc': '2.0', 'method': 'Addons.GetAddons',
+                        'params': params, 'id': 1}))
+        payload = json.loads(raw)
+    except Exception:
         return []
-    addons = response["result"]["addons"]
-    addons.sort(key=lambda x: x.get("name", "").lower())
-    return addons
+    result = payload.get('result') if isinstance(payload, dict) else None
+    data = result.get('addons') if isinstance(result, dict) else None
+    if not isinstance(data, list):
+        return []
+    rows = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        rows.append({
+            'id': clean(item.get('addonid')),
+            'name': clean(item.get('name')),
+            'version': clean(item.get('version')),
+            'enabled': item.get('enabled'),
+            'summary': clean(item.get('summary')),
+            'path': clean(item.get('path')),
+        })
+    return sorted(filter_rows(rows, ''), key=lambda row: (row['name'].casefold(), row['id'].casefold()))
 
 
-def show_addon_info(addon):
-    addon_id = addon.get("addonid", "unknown")
-    name = addon.get("name", "Unknown")
-    version = addon.get("version", "unknown")
-    enabled = addon.get("enabled", False)
-    summary = addon.get("summary", "No description")
+class Explorer(xbmcgui.WindowXML):
+    """Full-screen addon list window; items are passed in via kwargs."""
 
-    # Neutralize square brackets in metadata
-    addon_id = addon_id.replace("[", "").replace("]", "")
-    name = name.replace("[", "").replace("]", "")
-    version = version.replace("[", "").replace("]", "")
-    summary = summary.replace("[", "").replace("]", "")
+    def __init__(self, *args, **kwargs):
+        rows = kwargs.get('items')
+        if not isinstance(rows, list):
+            rows = []
+        self._rows = [r for r in rows if isinstance(r, dict)]
+        self._query = ''
+        self._view = list(self._rows)
+        self._pos = 0
+        self.controlWindowId = WINDOW_ID
 
-    info_text = f"ID: {addon_id}\nName: {name}\nVersion: {version}\nEnabled: {enabled}\nSummary: {summary}"
+    def _refresh_list(self):
+        self.clearList()
+        entries = []
+        for row in self._view:
+            label = clean(row.get('name')) or clean(row.get('id')) or 'Unknown'
+            state = row.get('enabled')
+            badge = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
+            entries.append(xbmcgui.ListItem(label, label2=badge))
+        if entries:
+            self.addItems(entries)
+            self.setCurrentListPosition(0)
+        self._render_details()
 
-    dialog = xbmcgui.Dialog()
-    dialog.textviewer(name, info_text)
+    def _selected(self):
+        if not self._view:
+            return None
+        pos = self.getCurrentListPosition()
+        return self._view[pos] if isinstance(pos, int) and 0 <= pos < len(self._view) else None
+
+    def _render_details(self):
+        name_box = self.getControl(DETAIL_TEXT_ID)
+        label_box = self.getControl(DETAIL_LABEL_ID)
+        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons' + (f'   |   Search: {self._query}' if self._query else ''))
+        row = self._selected()
+        if not row:
+            name_box.setText('No matching add-ons. Clear search to restore the list.' if self._query else 'No installed add-ons were returned by Kodi.')
+            return
+        title = clean(row.get('name')) or clean(row.get('id')) or 'Unknown'
+        state = row.get('enabled')
+        status = 'Enabled' if state is True else 'Disabled' if state is False else 'Unknown'
+        parts = [title, '', 'ID: ' + (clean(row.get('id')) or 'Unknown'), 'Version: ' + (clean(row.get('version')) or 'Unknown'),
+                 'Status: ' + status, '', clean(row.get('summary')) or 'No summary available.']
+        name_box.setText('\n'.join(parts))
+
+    def onInit(self):
+        self._refresh_list()
+
+    def onClick(self, controlId):
+        if controlId == WINDOW_ID:
+            self._render_details()
+        elif controlId == BTN_SEARCH_ID:
+            dialog = xbmcgui.Dialog()
+            query = dialog.input('Search add-ons', self._query, type=xbmcgui.INPUT_ALPHANUM)
+            self._query = clean(query)
+            self._view = filter_rows(self._rows, self._query)
+            self._pos = 0
+            self._refresh_list()
+        elif controlId == BTN_CLEAR_ID:
+            self._query = ''
+            self._view = list(self._rows)
+            self._pos = 0
+            self._refresh_list()
+        elif controlId == BTN_DOCS_ID:
+            row = self._selected()
+            path = row.get('path') if row else ''
+            if not path and row:
+                try:
+                    path = xbmcaddon.Addon(row['id']).getAddonInfo('path')
+                except (RuntimeError, KeyError):
+                    path = ''
+            local = xbmcvfs.translatePath(path) if path else ''
+            # Do not accept a residual special path or a network URI.
+            if local and not Path(local).is_absolute():
+                local = ''
+            doc, truncated = read_local_doc(local)
+            dialog = xbmcgui.Dialog()
+            if doc:
+                if truncated:
+                    doc += '\n\n... (truncated at 65536 bytes)'
+                dialog.textviewer(clean(row.get('name')) + ' — Local documentation', doc)
+            else:
+                dialog.textviewer('Documentation',
+                                  'No local documentation file was found.')
+        elif controlId == BTN_CLOSE_ID:
+            self.close()
+
+    def onAction(self, action):
+        action_id = action.getId()
+        if action_id in (10, 92):
+            self.close()
+        else:
+            self._render_details()
 
 
 def main():
-    try:
-        addons = get_installed_addons()
-        if not addons:
-            xbmcgui.Dialog().notification("Addon Explorer", "No addons found or error occurred")
-            return
-
-        addon_list = []
-        addon_names = []
-        for addon in addons:
-            name = addon.get("name", "Unknown")
-            enabled = addon.get("enabled", False)
-            display_name = name if enabled else f"{name} [DISABLED]"
-            # Neutralize square brackets in display
-            display_name = display_name.replace("[", "").replace("]", "")
-            addon_list.append(display_name)
-            addon_names.append(addon)
-
-        dialog = xbmcgui.Dialog()
-        selected = dialog.select("Installed Addons", addon_list)
-
-        if selected != -1:
-            show_addon_info(addon_names[selected])
-
-    except Exception as e:
-        error_msg = str(e).replace("[", "").replace("]", "")
-        xbmcgui.Dialog().notification("Addon Explorer Error", error_msg)
+    rows = _fetch_installed_addons()
+    window = Explorer('Explorer.xml', ADDON_PATH, 'Default', '720p', items=rows)
+    window.doModal()
+    del window
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
