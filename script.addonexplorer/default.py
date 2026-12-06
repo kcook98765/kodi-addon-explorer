@@ -16,6 +16,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
+from explorer_metadata import parse_metadata
+
 ROW_FIRST = 510
 PAGE_SIZE = 6
 DETAIL_TEXT_ID = 200
@@ -102,6 +104,44 @@ def read_local_doc(base_dir):
         text = data[:65536].decode('utf-8', errors='replace')
         return clean(text), truncated
     return None, None
+
+
+def _installed_path(row):
+    if not row:
+        return ""
+    path = row.get('path')
+    if not path:
+        try:
+            path = xbmcaddon.Addon(row['id']).getAddonInfo('path')
+        except (RuntimeError, KeyError):
+            return ""
+    if not isinstance(path, str) or ("://" in path and not path.startswith("special://")):
+        return ""
+    local = xbmcvfs.translatePath(path)
+    return local if local and not local.startswith(("//", chr(92)*2)) and Path(local).is_absolute() else ""
+
+
+def _developer_text(row):
+    path = _installed_path(row)
+    if not path:
+        return "No declared developer information was found."
+    try:
+        base = Path(path).resolve(strict=True)
+        manifest = (base / "addon.xml").resolve(strict=True)
+        manifest.relative_to(base)
+        if not manifest.is_file():
+            return "No declared developer information was found."
+        with manifest.open("rb") as handle:
+            info = parse_metadata(handle.read(65537), row['id'])
+    except (OSError, RuntimeError, ValueError):
+        return "No declared developer information was found."
+    rows = []
+    for key, label in (("provider", "Developer"), ("license", "License"), ("website", "Website"), ("forum", "Forum"), ("source", "Source"), ("email", "Email")):
+        if info.get(key):
+            rows.append(label + ": " + info[key])
+    if info.get("dependencies"):
+        rows.extend(["", "Declared dependencies:"] + info["dependencies"])
+    return '\n'.join(rows).strip() or "No declared developer information was found."
 
 
 def _fetch_installed_addons():
@@ -207,17 +247,7 @@ class Explorer(xbmcgui.WindowXML):
             self._refresh_list()
         elif controlId == BTN_DOCS_ID:
             row = self._selected()
-            path = row.get('path') if row else ''
-            if not path and row:
-                try:
-                    path = xbmcaddon.Addon(row['id']).getAddonInfo('path')
-                except (RuntimeError, KeyError):
-                    path = ''
-            local = xbmcvfs.translatePath(path) if path else ''
-            # Do not accept a residual special path or a network URI.
-            if local and not Path(local).is_absolute():
-                local = ''
-            doc, truncated = read_local_doc(local)
+            doc, truncated = read_local_doc(_installed_path(row))
             dialog = xbmcgui.Dialog()
             if doc:
                 if truncated:
@@ -226,6 +256,9 @@ class Explorer(xbmcgui.WindowXML):
             else:
                 dialog.textviewer('Documentation',
                                   'No local documentation file was found.')
+        elif controlId == 306:
+            row = self._selected()
+            xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
         elif controlId in (304, 305):
             pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
             self._page = max(0,min(pages-1,self._page+(1 if controlId==305 else -1)))

@@ -12,7 +12,7 @@ class ExplorerTest(unittest.TestCase):
               "xbmcaddon":types.SimpleNamespace(Addon=lambda:types.SimpleNamespace(getAddonInfo=lambda _:str(ROOT))),
               "xbmcgui":types.SimpleNamespace(WindowXML=object),
               "xbmcvfs":types.SimpleNamespace(translatePath=lambda p:p)}
-        with patch.dict(sys.modules,mods):
+        with patch.dict(sys.modules,mods), patch.object(sys,"path",[str(ROOT)]+sys.path):
             return runpy.run_path(str(ROOT/"default.py"))
     def test_real_rpc_shape_and_disabled(self):
         calls=[]
@@ -57,4 +57,28 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","300","301","302","303","304","305","510","511","512","513","514","515"})
+                         {"200","201","300","301","302","303","304","305","306","510","511","512","513","514","515"})
+    def test_declared_metadata_only(self):
+        api=self.load()
+        xml=b"""<addon id="test.addon" provider-name="[B] A developer">
+          <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+          <extension point="xbmc.addon.metadata"><summary>Not a license</summary>
+            <license>MIT</license><website>https://example.invalid</website>
+            <forum>https://example.invalid/discuss</forum></extension></addon>"""
+        m=api["parse_metadata"](xml,"test.addon")
+        self.assertEqual(m["provider"],"(B) A developer")
+        self.assertEqual(m["license"],"MIT")
+        self.assertEqual(m["dependencies"],["xbmc.python (3.0.0)"])
+        self.assertEqual(m["forum"],"https://example.invalid/discuss")
+        self.assertIsNone(m["source"])
+        self.assertEqual(api["parse_metadata"](xml,"other.addon"),{})
+    def test_rejects_unsafe_or_oversized_manifests(self):
+        p=self.load()["parse_metadata"]
+        self.assertEqual(p(b'<!DOCTYPE addon [<!ENTITY x "a">]><addon id="x"/>',"x"),{})
+        self.assertEqual(p(b"x"*65537,"x"),{})
+        self.assertEqual(p('<addon id="x"/>'.encode('utf-16'),"x"),{})
+        self.assertEqual(p(b"<addon","x"),{})
+    def test_rejects_nonlocal_paths(self):
+        p=self.load()["_installed_path"]
+        self.assertEqual(p({"id":"x","path":"smb://nas/other"}),"")
+        self.assertEqual(p({"id":"x","path":"//nas/other"}),"")
