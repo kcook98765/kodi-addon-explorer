@@ -307,7 +307,7 @@
       <align>left</align>
       <textoffsetx>16</textoffsetx>
       <onleft>304</onleft>
-      <onright>306</onright>
+      <onright>307</onright>
       <onup>510</onup>
       <ondown>510</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
@@ -321,10 +321,25 @@
       <label>Developer info</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
-      <onleft>305</onleft>
+      <onleft>307</onleft>
       <onright>303</onright>
       <onup>303</onup>
       <ondown>305</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
+    </control>
+    <control type="button" id="307">
+      <left>736</left>
+      <top>128</top>
+      <width>208</width>
+      <height>44</height>
+      <label>Resources</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <onleft>305</onleft>
+      <onright>306</onright>
+      <onup>303</onup>
+      <ondown>304</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
     </control>

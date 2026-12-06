@@ -1,0 +1,9 @@
+<window type="dialog">
+  <defaultcontrol>602</defaultcontrol>
+  <controls>
+    <control type="image"><left>80</left><top>40</top><width>1120</width><height>640</height><texture>white.png</texture><colordiffuse>FF111C2A</colordiffuse></control>
+    <control type="label" id="601"><left>108</left><top>56</top><width>860</width><height>45</height><font>font20</font><textcolor>FFFFFFFF</textcolor></control>
+    <control type="image" id="600"><left>108</left><top>110</top><width>1064</width><height>492</height><aspectratio align="center" aligny="center">keep</aspectratio><texture></texture></control>
+    <control type="button" id="602"><left>960</left><top>616</top><width>210</width><height>48</height><label>Back</label><font>font20</font><texturefocus colordiffuse="FF146D75">white.png</texturefocus><texturenofocus colordiffuse="FF243344">white.png</texturenofocus></control>
+  </controls>
+</window>

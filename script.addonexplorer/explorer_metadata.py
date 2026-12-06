@@ -37,6 +37,7 @@ def parse_metadata(body, expected_id):
     if meta is not None:
         for field in ("license", "website", "forum", "source", "email"):
             result[field] = _clean(meta.findtext(field))
+        result["screenshots"] = [v for n in meta.findall("assets/screenshot")[:12] if (v := _clean(n.text))]
     for entry in root.findall("requires/import")[:_MAX_DEPS]:
         ident, version = _clean(entry.get("addon")), _clean(entry.get("version"))
         if ident:

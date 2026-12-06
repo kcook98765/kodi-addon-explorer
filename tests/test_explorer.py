@@ -1,5 +1,6 @@
 import json,runpy,sys,tempfile,types,unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"script.addonexplorer"))
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]/"script.addonexplorer"
@@ -10,7 +11,7 @@ class ExplorerTest(unittest.TestCase):
             return json.dumps(reply)
         mods={"xbmc":types.SimpleNamespace(executeJSONRPC=rpc),
               "xbmcaddon":types.SimpleNamespace(Addon=lambda:types.SimpleNamespace(getAddonInfo=lambda _:str(ROOT))),
-              "xbmcgui":types.SimpleNamespace(WindowXML=object),
+              "xbmcgui":types.SimpleNamespace(WindowXML=object,WindowXMLDialog=object),
               "xbmcvfs":types.SimpleNamespace(translatePath=lambda p:p)}
         with patch.dict(sys.modules,mods), patch.object(sys,"path",[str(ROOT)]+sys.path):
             return runpy.run_path(str(ROOT/"default.py"))
@@ -57,7 +58,7 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","300","301","302","303","304","305","306","510","511","512","513","514","515"})
+                         {"200","201","300","301","302","303","304","305","306","307","510","511","512","513","514","515"})
     def test_declared_metadata_only(self):
         api=self.load()
         xml=b"""<addon id="test.addon" provider-name="[B] A developer">
@@ -82,3 +83,26 @@ class ExplorerTest(unittest.TestCase):
         p=self.load()["_installed_path"]
         self.assertEqual(p({"id":"x","path":"smb://nas/other"}),"")
         self.assertEqual(p({"id":"x","path":"//nas/other"}),"")
+    def test_markdown_sections_preserve_intro_and_do_not_render_markup(self):
+        import docs_reader as m
+        sample = "Preface\n# Overview\n**bold** [label](https://example.invalid) [COLOR red]x\n```\n# code\n[hidden](no)\n```\n## More\n- keep"
+        out = m.sections(sample)
+        self.assertEqual([s[0] for s in out], ["Introduction","Overview","More"])
+        self.assertIn("Preface",out[0][1])
+        self.assertIn("bold label (COLOR red)x",out[1][1])
+        self.assertIn("# code",out[1][1])
+        self.assertEqual(m.references(sample),[("link","label","https://example.invalid")])
+    def test_references_and_image_bounds(self):
+        import docs_reader as m
+        self.assertEqual(m.references("![sample](a.jpg) [video](https://youtu.be/abc)"),
+                         [("image","sample","a.jpg"),("link","video","https://youtu.be/abc")])
+        self.assertEqual(len(m.references("\n".join(f"[x](x{i})" for i in range(60)))),40)
+    def test_confined_media(self):
+        import local_media as m
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            (p/"img.jpg").write_bytes(bytes([255,216,255])+b"dummy")
+            (p/"non-image.jpg").write_bytes(b"not image")
+            self.assertEqual(m.resolve_image(d,"img.jpg"),str(p/"img.jpg"))
+            for target in ("../image.jpg","smb://server/img.jpg","//host/img.jpg","non-image.jpg","image.svg"):
+                self.assertIsNone(m.resolve_image(d,target))

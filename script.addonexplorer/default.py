@@ -17,6 +17,8 @@ import xbmcgui
 import xbmcvfs
 
 from explorer_metadata import parse_metadata
+from docs_reader import references, sections
+from local_media import resolve_image
 
 ROW_FIRST = 510
 PAGE_SIZE = 6
@@ -67,7 +69,7 @@ def filter_rows(rows, query):
     return result
 
 
-def read_local_doc(base_dir):
+def read_local_doc(base_dir, *, raw=False):
     """Read the first existing local doc file under base_dir.
 
     Searches fixed names in order; verifies each candidate resolves inside
@@ -102,7 +104,7 @@ def read_local_doc(base_dir):
             continue
         truncated = len(data) >= MAX_DOC_BYTES
         text = data[:65536].decode('utf-8', errors='replace')
-        return clean(text), truncated
+        return (text if raw else clean(text)), truncated
     return None, None
 
 
@@ -121,20 +123,25 @@ def _installed_path(row):
     return local if local and not local.startswith(("//", chr(92)*2)) and Path(local).is_absolute() else ""
 
 
-def _developer_text(row):
+def _manifest_info(row):
     path = _installed_path(row)
     if not path:
-        return "No declared developer information was found."
+        return {}
     try:
         base = Path(path).resolve(strict=True)
         manifest = (base / "addon.xml").resolve(strict=True)
         manifest.relative_to(base)
         if not manifest.is_file():
-            return "No declared developer information was found."
+            return {}
         with manifest.open("rb") as handle:
             info = parse_metadata(handle.read(65537), row['id'])
     except (OSError, RuntimeError, ValueError):
-        return "No declared developer information was found."
+        return {}
+    return info
+
+
+def _developer_text(row):
+    info = _manifest_info(row)
     rows = []
     for key, label in (("provider", "Developer"), ("license", "License"), ("website", "Website"), ("forum", "Forum"), ("source", "Source"), ("email", "Email")):
         if info.get(key):
@@ -175,6 +182,84 @@ def _fetch_installed_addons():
             'path': clean(item.get('path')),
         })
     return sorted(filter_rows(rows, ''), key=lambda row: (row['name'].casefold(), row['id'].casefold()))
+
+
+class ImagePreview(xbmcgui.WindowXMLDialog):
+    def __init__(self, *args, **kwargs):
+        self.image_path = kwargs.get('image_path', '')
+        self.image_label = kwargs.get('image_label', 'Local screenshot')
+
+    def onInit(self):
+        self.getControl(600).setImage(self.image_path)
+        self.getControl(601).setLabel(self.image_label)
+
+    def onClick(self, control_id):
+        if control_id == 602:
+            self.close()
+
+    def onAction(self, action):
+        if action.getId() in (10, 92):
+            self.close()
+
+
+def _read_docs(row, dialog):
+    doc, truncated = read_local_doc(_installed_path(row), raw=True)
+    if not doc:
+        dialog.textviewer('Documentation', 'No local README or HELP was found.')
+        return
+    inventory = sections(doc)
+    title = clean(row.get('name')) or 'Add-on documentation'
+    controls = ['Read entire document'] + [name for name, _ in inventory]
+    selected = dialog.select(title + ' — Documentation', controls)
+    if selected < 0:
+        return
+    if selected == 0:
+        body = '\n\n'.join(name + '\n\n' + contents for name, contents in inventory)
+    else:
+        heading, body = inventory[selected-1]
+        title += ' — ' + heading
+    if truncated:
+        body += '\n\n… (truncated at 64 KiB)'
+    dialog.textviewer(title, body or 'This section is empty.')
+
+
+def _resources(row, dialog):
+    if not row:
+        return
+    choice = dialog.select('Add-on resources', ['Local screenshots', 'Documentation links', 'Tutorial references'])
+    if choice < 0:
+        return
+    local = _installed_path(row)
+    doc, _ = read_local_doc(local, raw=True)
+    refs = references(doc or '')
+    if choice == 0:
+        seen = set()
+        previews = []
+        declared = [('Screenshot', p) for p in _manifest_info(row).get('screenshots', [])]
+        declared += [(label, p) for kind, label, p in refs if kind == 'image']
+        for label, ref in declared[:32]:
+            resolved = resolve_image(local, ref)
+            if resolved and resolved not in seen and len(previews) < 12:
+                previews.append((clean(label), resolved))
+                seen.add(resolved)
+        if not previews:
+            dialog.textviewer('Local screenshots', 'No supported local PNG or JPEG screenshots were found.')
+            return
+        ix = dialog.select('Local screenshots', [f'{i+1}. {label}' for i,(label, _) in enumerate(previews)])
+        if ix >= 0:
+            label, path = previews[ix]
+            ImagePreview('ImagePreview.xml', ADDON_PATH, 'Default', '720p', image_path=path, image_label=label).doModal()
+    else:
+        lines = []
+        for kind, label, ref in refs:
+            if kind != 'link':
+                continue
+            tutorial = ref.lower().split('?',1)[0].endswith(('.mp4','.webm')) or ref.lower().startswith(('https://www.youtube.com/watch?', 'https://youtu.be/'))
+            if tutorial != (choice == 2):
+                continue
+            lines.append(clean(label) + '\n' + clean(ref))
+        dialog.textviewer('Tutorial references' if choice == 2 else 'Documentation links',
+                          ('View only; links are not opened.\n\n' + '\n\n'.join(lines)) if lines else 'No matching references were found.')
 
 
 class Explorer(xbmcgui.WindowXML):
@@ -246,16 +331,9 @@ class Explorer(xbmcgui.WindowXML):
             self._page = 0
             self._refresh_list()
         elif controlId == BTN_DOCS_ID:
-            row = self._selected()
-            doc, truncated = read_local_doc(_installed_path(row))
-            dialog = xbmcgui.Dialog()
-            if doc:
-                if truncated:
-                    doc += '\n\n... (truncated at 65536 bytes)'
-                dialog.textviewer(clean(row.get('name')) + ' — Local documentation', doc)
-            else:
-                dialog.textviewer('Documentation',
-                                  'No local documentation file was found.')
+            _read_docs(self._selected(), xbmcgui.Dialog())
+        elif controlId == 307:
+            _resources(self._selected(), xbmcgui.Dialog())
         elif controlId == 306:
             row = self._selected()
             xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
