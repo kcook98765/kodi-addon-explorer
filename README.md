@@ -4,25 +4,19 @@ Browse the add-ons already installed in Kodi, see what they do, and read their d
 
 ## Install Add-on Explorer
 
-**Available now:** Install the standalone 0.5.3 ZIP below. **Add-on Explorer is not yet listed in the kcook-lab-repo Kodi catalog.**
+### Preferred: install from kcook-lab-repo
 
-### Install now: standalone ZIP
+Add-on Explorer 0.5.3 is available for **Kodi 21 Omega** in the [kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/). Kodi can find future updates when you install through the repository.
 
-**[Download the Add-on Explorer 0.5.3 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.3.zip.sha256)
-
-Use this link, not GitHub's green **Code → Download ZIP** button. Kodi needs the packaged add-on, not a ZIP of the source repository.
-
-1. Save the ZIP somewhere your Kodi device can read, such as a USB drive or a file source.
-2. In Kodi, go to **Add-ons → Add-on browser → Install from zip file** and choose the downloaded ZIP. If Kodi asks you to enable **Unknown sources**, do so only if you trust the file, and turn it off again afterward if you don't need it.
+1. Follow the setup instructions on the catalog page if you haven't already installed kcook-lab-repo in Kodi.
+2. Go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer** and select **Install**.
 3. Open **Add-ons → Program add-ons → Add-on Explorer**.
 
-### Install from kcook-lab-repo once Explorer is listed
+### Alternative: install the standalone ZIP
 
-Check the [live kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/) for availability. Once it lists Add-on Explorer for Kodi Omega, this is the preferred installation method because Kodi can find future updates for you:
+**[Download the Add-on Explorer 0.5.3 ZIP](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.3/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.3/script.addonexplorer-0.5.3.zip.sha256) · [Source repository copy](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)
 
-1. Follow the repository setup instructions on that page if you haven't already added kcook-lab-repo to Kodi.
-2. In Kodi, go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer**, then select **Install**.
-3. Open **Add-ons → Program add-ons → Add-on Explorer**.
+Use the installable ZIP, not GitHub's generated source-code archive. Save it somewhere Kodi can read, then choose **Add-ons → Add-on browser → Install from zip file**. If Kodi asks you to turn on **Unknown sources**, enable it only if you trust the file and turn it off again afterward if you don't need it.
 
 ![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
 
