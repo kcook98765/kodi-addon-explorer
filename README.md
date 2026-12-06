@@ -2,11 +2,11 @@
 
 Browse the add-ons already installed in Kodi, see what they do, and read their documentation without leaving your TV. Add-on Explorer complements Kodi's built-in Add-on Manager. It doesn't install, update, enable, or disable other add-ons.
 
-**[Download the Add-on Explorer 0.5.1 ZIP](https://github.com/kcook98765/kodi-addon-explorer/raw/main/downloads/script.addonexplorer-0.5.1.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.1.zip.sha256)
+**[Download the Add-on Explorer 0.5.3 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](downloads/script.addonexplorer-0.5.3.zip.sha256)
 
 Use the link above, **not** GitHub's green **Code → Download ZIP** button. Kodi needs the packaged add-on, not a ZIP of the source repository.
 
-![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-051-programs.png)
+![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
 
 ## Install and open
 

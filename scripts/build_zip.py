@@ -13,7 +13,8 @@ ADDON_ID = "script.addonexplorer"
 FILES = (
     "LICENSE", "README.md", "addon.xml", "default.py", "docs_reader.py",
     "explorer_metadata.py", "inventory.py", "local_media.py", "public_targets.py",
-    "remote_readme.py", "resources/skins/Default/720p/Explorer.xml",
+    "remote_readme.py", "resources/art/icon.png", "resources/art/screenshot-01.png",
+    "resources/art/screenshot-02.png", "resources/skins/Default/720p/Explorer.xml",
     "resources/skins/Default/720p/ImagePreview.xml",
     "resources/skins/Default/media/white.png", "tutorials.py",
 )
@@ -35,6 +36,11 @@ def build(root=ROOT):
         raise ValueError("Unexpected add-on ID or version")
     if manifest.findtext("extension[@point='xbmc.addon.metadata']/license") != "MIT":
         raise ValueError("Missing MIT declaration")
+    assets = manifest.findall("extension[@point='xbmc.addon.metadata']/assets/*")
+    if (len([a for a in assets if a.tag == "icon"]) != 1
+            or len([a for a in assets if a.tag == "screenshot"]) != 2
+            or any(a.text not in payload for a in assets)):
+        raise ValueError("Icon and both screenshots must be present in the runtime package")
     buffer = io.BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for name, contents in payload.items():
