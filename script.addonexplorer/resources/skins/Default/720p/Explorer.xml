@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <window width="1280" height="720">
-  <defaultcontrol always="true">50</defaultcontrol>
-  <views>50</views>
+  <defaultcontrol always="true">510</defaultcontrol>
   <controls>
     <control type="image">
       <left>0</left>
@@ -70,7 +69,7 @@
       <onleft>303</onleft>
       <onright>301</onright>
       <onup>302</onup>
-      <ondown>50</ondown>
+      <ondown>510</ondown>
     </control>
     <control type="button" id="301">
       <description>Clear control</description>
@@ -86,7 +85,7 @@
       <onleft>300</onleft>
       <onright>302</onright>
       <onup>303</onup>
-      <ondown>50</ondown>
+      <ondown>510</ondown>
     </control>
     <control type="button" id="302">
       <description>Local docs control</description>
@@ -100,9 +99,9 @@
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
       <onleft>301</onleft>
-      <onright>303</onright>
+      <onright>304</onright>
       <onup>300</onup>
-      <ondown>50</ondown>
+      <ondown>510</ondown>
     </control>
     <control type="button" id="303">
       <description>Close control</description>
@@ -118,86 +117,7 @@
       <onleft>302</onleft>
       <onright>300</onright>
       <onup>301</onup>
-      <ondown>50</ondown>
-    </control>
-    <control type="list" id="50">
-      <description>Browse list</description>
-      <left>72</left>
-      <top>178</top>
-      <width>472</width>
-      <height>344</height>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>300</onup>
-      <ondown>50</ondown>
-      <itemlayout height="56" width="472">
-        <control type="image">
-          <left>0</left>
-          <top>0</top>
-          <width>472</width>
-          <height>56</height>
-          <texture>white.png</texture>
-          <colordiffuse>FF1A2638</colordiffuse>
-        </control>
-        <control type="label">
-          <left>18</left>
-          <top>8</top>
-          <width>430</width>
-          <height>22</height>
-          <label>$INFO[ListItem.Label]</label>
-          <font>font20</font>
-          <textcolor>FFEAF4F6</textcolor>
-          <align>left</align>
-        </control>
-        <control type="label">
-          <left>18</left>
-          <top>32</top>
-          <width>430</width>
-          <height>18</height>
-          <label>$INFO[ListItem.Label2]</label>
-          <font>font14</font>
-          <textcolor>FF9FB2C0</textcolor>
-          <align>left</align>
-        </control>
-      </itemlayout>
-      <focusedlayout height="56" width="472">
-        <control type="image">
-          <left>0</left>
-          <top>0</top>
-          <width>472</width>
-          <height>56</height>
-          <texture>white.png</texture>
-          <colordiffuse>FF146D75</colordiffuse>
-        </control>
-        <control type="image">
-          <left>0</left>
-          <top>0</top>
-          <width>6</width>
-          <height>56</height>
-          <texture>white.png</texture>
-          <colordiffuse>FF3ED0CC</colordiffuse>
-        </control>
-        <control type="label">
-          <left>18</left>
-          <top>8</top>
-          <width>430</width>
-          <height>22</height>
-          <label>$INFO[ListItem.Label]</label>
-          <font>font20</font>
-          <textcolor>FFFFFFFF</textcolor>
-          <align>left</align>
-        </control>
-        <control type="label">
-          <left>18</left>
-          <top>32</top>
-          <width>430</width>
-          <height>18</height>
-          <label>$INFO[ListItem.Label2]</label>
-          <font>font14</font>
-          <textcolor>FFDDF7F7</textcolor>
-          <align>left</align>
-        </control>
-      </focusedlayout>
+      <ondown>510</ondown>
     </control>
     <control type="image">
       <left>600</left>
@@ -222,7 +142,7 @@
       <left>624</left>
       <top>178</top>
       <width>584</width>
-      <height>390</height>
+      <height>333</height>
       <font>font20</font>
       <textcolor>FFEAF4F6</textcolor>
       <scrolltime>200</scrolltime>
@@ -256,6 +176,142 @@
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
       <aligny>center</aligny>
+    </control>
+    <control type="button" id="510">
+      <left>72</left>
+      <top>178</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>300</onup>
+      <ondown>511</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="511">
+      <left>72</left>
+      <top>234</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>510</onup>
+      <ondown>512</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="512">
+      <left>72</left>
+      <top>290</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>511</onup>
+      <ondown>513</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="513">
+      <left>72</left>
+      <top>346</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>512</onup>
+      <ondown>514</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="514">
+      <left>72</left>
+      <top>402</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>513</onup>
+      <ondown>515</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="515">
+      <left>72</left>
+      <top>458</top>
+      <width>472</width>
+      <height>49</height>
+      <label />
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>303</onleft>
+      <onright>302</onright>
+      <onup>514</onup>
+      <ondown>300</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="304">
+      <left>624</left>
+      <top>529</top>
+      <width>240</width>
+      <height>46</height>
+      <label>Previous page</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>302</onleft>
+      <onright>305</onright>
+      <onup>510</onup>
+      <ondown>510</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
+    </control>
+    <control type="button" id="305">
+      <left>879</left>
+      <top>529</top>
+      <width>240</width>
+      <height>46</height>
+      <label>Next page</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>left</align>
+      <textoffsetx>16</textoffsetx>
+      <onleft>304</onleft>
+      <onright>303</onright>
+      <onup>510</onup>
+      <ondown>510</ondown>
+      <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
+      <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
   </controls>
 </window>

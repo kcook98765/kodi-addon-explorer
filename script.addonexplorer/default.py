@@ -16,7 +16,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-WINDOW_ID = 50
+ROW_FIRST = 510
+PAGE_SIZE = 6
 DETAIL_TEXT_ID = 200
 DETAIL_LABEL_ID = 201
 BTN_SEARCH_ID = 300
@@ -147,31 +148,34 @@ class Explorer(xbmcgui.WindowXML):
         self._query = ''
         self._view = list(self._rows)
         self._pos = 0
-        self.controlWindowId = WINDOW_ID
+        self._page = 0
 
     def _refresh_list(self):
-        self.clearList()
-        entries = []
-        for row in self._view:
-            label = clean(row.get('name')) or clean(row.get('id')) or 'Unknown'
-            state = row.get('enabled')
-            badge = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
-            entries.append(xbmcgui.ListItem(label, label2=badge))
-        if entries:
-            self.addItems(entries)
-            self.setCurrentListPosition(0)
+        self._pos = self._page * PAGE_SIZE
+        for j in range(PAGE_SIZE):
+            control = self.getControl(ROW_FIRST+j)
+            ix = self._pos+j
+            if ix < len(self._view):
+                row = self._view[ix]
+                label = row['name'] or row['id']
+                if row.get('enabled') is False:
+                    label += '  (disabled)'
+                control.setLabel(label)
+                control.setEnabled(True)
+                control.setVisible(True)
+            else:
+                control.setVisible(False)
+                control.setEnabled(False)
         self._render_details()
 
     def _selected(self):
-        if not self._view:
-            return None
-        pos = self.getCurrentListPosition()
-        return self._view[pos] if isinstance(pos, int) and 0 <= pos < len(self._view) else None
+        return self._view[self._pos] if 0 <= self._pos < len(self._view) else None
 
     def _render_details(self):
         name_box = self.getControl(DETAIL_TEXT_ID)
         label_box = self.getControl(DETAIL_LABEL_ID)
-        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons' + (f'   |   Search: {self._query}' if self._query else ''))
+        pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
+        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons   |   Page {self._page+1}/{pages}' + (f'   |   Search: {self._query}' if self._query else ''))
         row = self._selected()
         if not row:
             name_box.setText('No matching add-ons. Clear search to restore the list.' if self._query else 'No installed add-ons were returned by Kodi.')
@@ -187,19 +191,19 @@ class Explorer(xbmcgui.WindowXML):
         self._refresh_list()
 
     def onClick(self, controlId):
-        if controlId == WINDOW_ID:
-            self._render_details()
+        if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
+            self.onFocus(controlId)
         elif controlId == BTN_SEARCH_ID:
             dialog = xbmcgui.Dialog()
             query = dialog.input('Search add-ons', self._query, type=xbmcgui.INPUT_ALPHANUM)
             self._query = clean(query)
             self._view = filter_rows(self._rows, self._query)
-            self._pos = 0
+            self._page = 0
             self._refresh_list()
         elif controlId == BTN_CLEAR_ID:
             self._query = ''
             self._view = list(self._rows)
-            self._pos = 0
+            self._page = 0
             self._refresh_list()
         elif controlId == BTN_DOCS_ID:
             row = self._selected()
@@ -222,15 +226,21 @@ class Explorer(xbmcgui.WindowXML):
             else:
                 dialog.textviewer('Documentation',
                                   'No local documentation file was found.')
+        elif controlId in (304, 305):
+            pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
+            self._page = max(0,min(pages-1,self._page+(1 if controlId==305 else -1)))
+            self._refresh_list()
         elif controlId == BTN_CLOSE_ID:
             self.close()
 
-    def onAction(self, action):
-        action_id = action.getId()
-        if action_id in (10, 92):
-            self.close()
-        else:
+    def onFocus(self, controlId):
+        if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
+            self._pos = self._page*PAGE_SIZE + controlId-ROW_FIRST
             self._render_details()
+
+    def onAction(self, action):
+        if action.getId() in (10, 92):
+            self.close()
 
 
 def main():

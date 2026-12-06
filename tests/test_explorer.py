@@ -55,7 +55,6 @@ class ExplorerTest(unittest.TestCase):
             self.assertEqual(api["read_local_doc"](str(inner)),(None,None))
     def test_xml_control_contract(self):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
-        self.assertEqual(root.findtext("defaultcontrol"),"50")
-        self.assertEqual(root.findtext("views"),"50")
+        self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"50","200","201","300","301","302","303"})
+                         {"200","201","300","301","302","303","304","305","510","511","512","513","514","515"})
