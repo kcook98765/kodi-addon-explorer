@@ -66,10 +66,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>303</onleft>
-      <onright>301</onright>
-      <onup>302</onup>
-      <ondown>510</ondown>
     </control>
     <control type="button" id="301">
       <description>Clear control</description>
@@ -82,10 +78,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>300</onleft>
-      <onright>308</onright>
-      <onup>303</onup>
-      <ondown>510</ondown>
     </control>
     <control type="button" id="308">
       <description>Filters and sort</description>
@@ -98,10 +90,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>301</onleft>
-      <onright>302</onright>
-      <onup>510</onup>
-      <ondown>510</ondown>
     </control>
     <control type="button" id="302">
       <description>Local docs control</description>
@@ -112,12 +100,9 @@
       <label>Local docs</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
+      <disabledcolor>FF8694A5</disabledcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>308</onleft>
-      <onright>304</onright>
-      <onup>300</onup>
-      <ondown>510</ondown>
     </control>
     <control type="button" id="303">
       <description>Close control</description>
@@ -130,10 +115,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
-      <onleft>306</onleft>
-      <onright>300</onright>
-      <onup>301</onup>
-      <ondown>510</ondown>
     </control>
     <control type="image">
       <left>600</left>
@@ -196,7 +177,7 @@
       <top>652</top>
       <width>1152</width>
       <height>26</height>
-      <label>Filters: category, status, location &amp; sort  •  Clear: search only  •  Back: exit</label>
+      <label>Right: details actions  •  Left: return to the list  •  Back: exit</label>
       <font>font14</font>
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
@@ -212,10 +193,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>300</onup>
-      <ondown>511</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -229,10 +206,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>510</onup>
-      <ondown>512</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -246,10 +219,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>511</onup>
-      <ondown>513</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -263,10 +232,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>512</onup>
-      <ondown>514</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -280,10 +245,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>513</onup>
-      <ondown>515</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -297,10 +258,6 @@
       <textcolor>FFFFFFFF</textcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>303</onleft>
-      <onright>302</onright>
-      <onup>514</onup>
-      <ondown>300</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -312,12 +269,9 @@
       <label>Previous page</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
+      <disabledcolor>FF8694A5</disabledcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>302</onleft>
-      <onright>305</onright>
-      <onup>510</onup>
-      <ondown>510</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -329,12 +283,9 @@
       <label>Next page</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
+      <disabledcolor>FF8694A5</disabledcolor>
       <align>left</align>
       <textoffsetx>16</textoffsetx>
-      <onleft>304</onleft>
-      <onright>307</onright>
-      <onup>510</onup>
-      <ondown>510</ondown>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF1A2638">white.png</texturenofocus>
     </control>
@@ -346,10 +297,7 @@
       <label>Developer info</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
-      <onleft>307</onleft>
-      <onright>303</onright>
-      <onup>303</onup>
-      <ondown>305</ondown>
+      <disabledcolor>FF8694A5</disabledcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
     </control>
@@ -361,10 +309,7 @@
       <label>Resources</label>
       <font>font20</font>
       <textcolor>FFFFFFFF</textcolor>
-      <onleft>305</onleft>
-      <onright>306</onright>
-      <onup>303</onup>
-      <ondown>304</ondown>
+      <disabledcolor>FF8694A5</disabledcolor>
       <texturefocus colordiffuse="FF146D75">white.png</texturefocus>
       <texturenofocus colordiffuse="FF243344">white.png</texturenofocus>
     </control>

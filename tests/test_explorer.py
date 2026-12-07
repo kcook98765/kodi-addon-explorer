@@ -56,7 +56,8 @@ class ExplorerTest(unittest.TestCase):
         api = self.load()
         window = api["Explorer"](items=[])
         seen = []
-        control = types.SimpleNamespace(setVisible=lambda _:None, setEnabled=lambda _:None)
+        control = types.SimpleNamespace(setVisible=lambda _:None, setEnabled=lambda _:None,
+                                        setNavigation=lambda *_:None)
         window.getControl = lambda _:control
         window._render_details = lambda:None
         window.setFocusId = seen.append
@@ -66,6 +67,58 @@ class ExplorerTest(unittest.TestCase):
         window.getFocusId = lambda:300
         window._refresh_list()
         self.assertEqual(seen, [308])
+
+    def test_directional_navigation_across_pages_and_back_to_selection(self):
+        api = self.load()
+        window = api["Explorer"](items=[
+            {"id": f"test.{i}", "name": f"Test {i}", "category": "program"}
+            for i in range(8)
+        ])
+        class Control:
+            def setVisible(self, value):
+                self.visible = value
+
+            def setEnabled(self, value):
+                self.enabled = value
+
+            def setNavigation(self, *neighbors):
+                self.neighbors = tuple(control.id for control in neighbors)
+
+            def setLabel(self, _):
+                pass
+
+        controls = {i: Control() for i in (*range(300, 309), *range(510, 516))}
+        for control_id, control in controls.items():
+            control.id = control_id
+        focus = [510]
+        window.getControl = controls.__getitem__
+        window.getFocusId = lambda: focus[-1]
+        window.setFocusId = focus.append
+        window._render_details = lambda: None
+        window._refresh_list()
+        window.onFocus(513)
+        self.assertEqual(controls[513].neighbors[3], 307)
+        self.assertEqual(controls[307].neighbors, (307, 305, 513, 306))
+        self.assertEqual(controls[306].neighbors, (306, 305, 307, 306))
+        self.assertFalse(controls[304].enabled)
+        focus.append(305)
+        window.onClick(305)
+        self.assertEqual((window._page, window._pos, focus[-1]), (1, 6, 304))
+        self.assertTrue(controls[304].enabled)
+        self.assertFalse(controls[305].enabled)
+        self.assertFalse(controls[512].visible)
+        window.onFocus(511)
+        window.onFocus(512)
+        self.assertEqual(window._pos, 7)
+        self.assertEqual(controls[511].neighbors, (510, 308, 511, 307))
+        self.assertEqual(controls[307].neighbors[2], 511)
+        window.onClick(305)
+        self.assertEqual(window._page, 1)
+        window._query = 'no matches'
+        window._apply_browser_options()
+        self.assertEqual(focus[-1], 308)
+        self.assertTrue(all(not controls[i].enabled for i in (302, 304, 305, 306, 307)))
+        self.assertEqual(controls[308].neighbors, (303, 308, 301, 308))
 
     def test_search_cancel_keeps_query(self):
         api = self.load()

@@ -32,6 +32,10 @@ BTN_SEARCH_ID = 300
 BTN_CLEAR_ID = 301
 BTN_DOCS_ID = 302
 BTN_CLOSE_ID = 303
+BTN_PREVIOUS_ID = 304
+BTN_NEXT_ID = 305
+BTN_DEVELOPER_ID = 306
+BTN_RESOURCES_ID = 307
 BTN_FILTER_ID = 308
 FILTER_SUMMARY_ID = 202
 
@@ -401,14 +405,61 @@ class Explorer(xbmcgui.WindowXML):
             else:
                 control.setVisible(False)
                 control.setEnabled(False)
-        if not self._view:
-            try:
-                focus = self.getFocusId()
-            except RuntimeError:
-                focus = None
-            if focus is None or ROW_FIRST <= focus < ROW_FIRST + PAGE_SIZE:
-                self.setFocusId(BTN_FILTER_ID)
+        links = self._update_navigation()
+        try:
+            focus = self.getFocusId()
+        except RuntimeError:
+            focus = None
+        if focus not in links:
+            replacement = ROW_FIRST if self._view else BTN_FILTER_ID
+            if focus == BTN_PREVIOUS_ID and BTN_NEXT_ID in links:
+                replacement = BTN_NEXT_ID
+            elif focus == BTN_NEXT_ID and BTN_PREVIOUS_ID in links:
+                replacement = BTN_PREVIOUS_ID
+            self.setFocusId(replacement)
         self._render_details()
+
+    def _update_navigation(self):
+        """Route arrow keys only to visible, actionable controls."""
+        visible_count = min(PAGE_SIZE, len(self._view) - self._page * PAGE_SIZE)
+        rows = list(range(ROW_FIRST, ROW_FIRST + visible_count))
+        selected = ROW_FIRST + self._pos % PAGE_SIZE if rows else BTN_FILTER_ID
+        search, clear, filters, docs = BTN_SEARCH_ID, BTN_CLEAR_ID, BTN_FILTER_ID, BTN_DOCS_ID
+        close, resources, developer = BTN_CLOSE_ID, BTN_RESOURCES_ID, BTN_DEVELOPER_ID
+        previous, next_page = BTN_PREVIOUS_ID, BTN_NEXT_ID
+        has_previous = self._page > 0
+        has_next = (self._page + 1) * PAGE_SIZE < len(self._view)
+        first_page_button = previous if has_previous else next_page if has_next else None
+        last_page_button = next_page if has_next else previous if has_previous else None
+
+        # Each tuple is (up, down, left, right). Self-links stop at an edge.
+        links = {
+            close: (close, selected, close, resources if rows else close),
+            search: (selected if rows else close, search, search, clear),
+            clear: (selected if rows else close, clear, search, filters),
+            filters: (selected if rows else close, filters, clear, docs if rows else filters),
+        }
+        if rows:
+            links.update({
+                docs: (selected, docs, filters, first_page_button or resources),
+                resources: (resources, first_page_button or resources, selected, developer),
+                developer: (developer, last_page_button or developer, resources, developer),
+            })
+            if has_previous:
+                links[previous] = (resources, previous, selected, next_page if has_next else previous)
+            if has_next:
+                links[next_page] = (developer, next_page, previous if has_previous else selected, next_page)
+            for i, row_id in enumerate(rows):
+                links[row_id] = (rows[i-1] if i else close,
+                                 rows[i+1] if i+1 < len(rows) else filters,
+                                 row_id, resources)
+
+        for button in (docs, resources, developer, previous, next_page):
+            self.getControl(button).setEnabled(button in links)
+        for control_id, neighbors in links.items():
+            self.getControl(control_id).setNavigation(
+                *(self.getControl(neighbor) for neighbor in neighbors))
+        return links
 
     def _selected(self):
         return self._view[self._pos] if 0 <= self._pos < len(self._view) else None
@@ -457,26 +508,30 @@ class Explorer(xbmcgui.WindowXML):
         elif controlId == BTN_DOCS_ID:
             if self._selected():
                 _read_docs(self._selected(), xbmcgui.Dialog())
-        elif controlId == 307:
+        elif controlId == BTN_RESOURCES_ID:
             playback = _resources(self._selected(), xbmcgui.Dialog())
             if playback:
                 self.close()
                 xbmc.Player().play(playback)
-        elif controlId == 306:
+        elif controlId == BTN_DEVELOPER_ID:
             row = self._selected()
             if row:
                 xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
-        elif controlId in (304, 305):
-            pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
-            self._page = max(0,min(pages-1,self._page+(1 if controlId==305 else -1)))
-            self._refresh_list()
+        elif controlId in (BTN_PREVIOUS_ID, BTN_NEXT_ID):
+            page = self._page + (1 if controlId == BTN_NEXT_ID else -1)
+            if 0 <= page and page * PAGE_SIZE < len(self._view):
+                self._page = page
+                self._refresh_list()
         elif controlId == BTN_CLOSE_ID:
             self.close()
 
     def onFocus(self, controlId):
         if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
-            self._pos = self._page*PAGE_SIZE + controlId-ROW_FIRST
-            self._render_details()
+            position = self._page * PAGE_SIZE + controlId - ROW_FIRST
+            if position < len(self._view) and position != self._pos:
+                self._pos = position
+                self._update_navigation()
+                self._render_details()
 
     def onAction(self, action):
         if action.getId() in (10, 92):
