@@ -6,15 +6,17 @@ Browse the add-ons already installed in Kodi, see what they do, and read their d
 
 ### Preferred: install from kcook-lab-repo
 
-Add-on Explorer 0.5.3 is available for **Kodi 21 Omega** in the [kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/). Kodi can find future updates when you install through the repository.
+Add-on Explorer 0.5.4 is available for **Kodi 21 Omega** in the [kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/). Kodi can find future updates when you install through the repository.
 
 1. Follow the setup instructions on the catalog page if you haven't already installed kcook-lab-repo in Kodi.
 2. Go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer** and select **Install**.
 3. Open **Add-ons → Program add-ons → Add-on Explorer**.
 
+Already installed through the repository? Kodi offers 0.5.4 as an update. On a remote or keyboard, press Right to move from the add-on list to **Resources**, then Right again for **Developer info**. Press Left twice to return to the same add-on.
+
 ### Alternative: install the standalone ZIP
 
-**[Download the Add-on Explorer 0.5.3 ZIP](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.3/script.addonexplorer-0.5.3.zip)** · [SHA-256 checksum](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.3/script.addonexplorer-0.5.3.zip.sha256) · [Source repository copy](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.3.zip)
+**[Download the Add-on Explorer 0.5.4 ZIP](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.4/script.addonexplorer-0.5.4.zip)** · [SHA-256 checksum](https://github.com/kcook98765/kcook-lab-repo/releases/download/addon-explorer-0.5.4/script.addonexplorer-0.5.4.zip.sha256) · [Source repository copy](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.4.zip)
 
 Use the installable ZIP, not GitHub's generated source-code archive. Save it somewhere Kodi can read, then choose **Add-ons → Add-on browser → Install from zip file**. If Kodi asks you to turn on **Unknown sources**, enable it only if you trust the file and turn it off again afterward if you don't need it.
 
