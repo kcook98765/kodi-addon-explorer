@@ -15,7 +15,7 @@ FILES = (
     "explorer_metadata.py", "inventory.py", "local_media.py", "public_targets.py",
     "remote_readme.py", "resources/art/icon.png", "resources/art/screenshot-01.png",
     "resources/art/screenshot-02.png", "resources/skins/Default/720p/Explorer.xml",
-    "resources/skins/Default/720p/ImagePreview.xml", "resources/skins/Default/720p/AddonDetails.xml",
+    "resources/skins/Default/720p/ImagePreview.xml",
     "resources/skins/Default/media/explorer-solid.png", "resources/skins/Default/media/no-icon.png",
     "resources/skins/Default/media/white.png", "tutorials.py",
 )

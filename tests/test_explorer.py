@@ -68,6 +68,30 @@ class ExplorerTest(unittest.TestCase):
             window.onClick(302)
             self.assertEqual([r["id"] for r in window._view], [expected])
 
+    def test_specific_repository_and_top_level_status_compose(self):
+        api = self.load()
+        window = api["Explorer"](items=[
+            {"id":"a", "source":"third_party", "origin":"repo.a", "enabled":True},
+            {"id":"b", "source":"third_party", "origin":"repo.a", "enabled":False},
+            {"id":"c", "source":"third_party", "origin":"repo.b", "enabled":False},
+            {"id":"d", "source":"official", "origin":"repository.xbmc.org", "enabled":False},
+            {"id":"repo.a", "name":"Sample Repository"},
+        ])
+        calls = []
+        selections = iter((6, 2, 0))
+        def select(title, choices, **kw):
+            calls.append((title, choices))
+            return next(selections)
+        api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=select)
+        window._refresh_list = lambda: None
+        window.onClick(302)
+        self.assertIn("Sample Repository (repo.a)", calls[0][1])
+        self.assertEqual([row["id"] for row in window._view], ["a", "b"])
+        window.onClick(309)
+        self.assertEqual([row["id"] for row in window._view], ["b"])
+        window.onClick(302)
+        self.assertEqual([row["id"] for row in window._view], ["b", "c", "d"])
+
     def test_native_list_contains_all_rows_and_handles_empty_results(self):
         api = self.load()
         api["xbmcgui"].ListItem = lambda **kw: kw["label"]
@@ -77,6 +101,7 @@ class ExplorerTest(unittest.TestCase):
         listing.getSelectedPosition.return_value = 0
         window.getControl = lambda cid: listing
         window.setFocusId = Mock()
+        window.getFocusId = lambda: 510
         window._render_preview = Mock()
         window.onInit()
         listing.addItems.assert_called_once_with([f"test.{i:02d}" for i in range(24)])
@@ -90,29 +115,33 @@ class ExplorerTest(unittest.TestCase):
         window.setFocusId.assert_called_with(302)
         self.assertIsNone(window._selected())
 
-    def test_ok_opens_native_selection_and_restores_focus(self):
+    def test_ok_focuses_inline_pane_and_back_restores_native_selection(self):
+        from unittest.mock import Mock
         api = self.load()
         window = api["Explorer"](items=[{"id":f"addon.{i:02d}"} for i in range(20)])
-        calls = []
-        listing = types.SimpleNamespace(getSelectedPosition=lambda: 14)
-        window.getControl = lambda cid: listing
-        def details(*a, **kw):
-            calls.append((a[0], kw["row"]["id"]))
-            return types.SimpleNamespace(doModal=lambda: None, playback=None)
-        with patch.dict(window.onClick.__globals__, {"AddonDetails": details}):
-            window._info = lambda row: {}
-            window._render_preview = lambda: None
-            window.setFocusId = calls.append
-            window.onClick(510)
-            window._view = []
-            window.onClick(510)
-        self.assertEqual(calls, [("AddonDetails.xml","addon.14"), 510])
+        listing = Mock()
+        listing.getSelectedPosition.return_value = 14
+        window.getControl = lambda _: listing
+        window.getFocusId = lambda: 214
+        window.setFocusId = Mock()
+        window._render_preview = Mock()
+        window.onClick(510)
+        window.setFocusId.assert_called_with(214)
+        window.onAction(types.SimpleNamespace(getId=lambda: 92))
+        self.assertEqual(window._selected()["id"], "addon.14")
+        window.setFocusId.assert_called_with(510)
+
+    def test_no_result_cannot_open_inline_pane(self):
+        window = self.load()["Explorer"](items=[])
+        window.onClick(510)
+        self.assertIsNone(window._selected())
 
     def test_back_exits_the_browser(self):
         api = self.load()
         window = api["Explorer"](items=[])
         from unittest.mock import Mock
         window.close = Mock()
+        window.getFocusId = lambda: 510
         window.onAction(types.SimpleNamespace(getId=lambda: 92))
         window.close.assert_called_once_with()
 
@@ -205,13 +234,13 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","308","300","301","302","510","516"})
+                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","308","309","300","301","302","510","516"})
         listing=root.find(".//control[@id='510']")
         self.assertEqual(listing.get("type"),"list")
         self.assertEqual(listing.findtext("onleft"),"302")
-        details=ET.parse(ROOT/"resources/skins/Default/720p/AddonDetails.xml").getroot()
-        self.assertEqual(details.findtext("defaultcontrol"),"420")
-        self.assertEqual(details.findtext(".//control[@id='413']/pagecontrol"), "423")
+        self.assertEqual(root.findtext(".//control[@id='213']/pagecontrol"), "214")
+        self.assertEqual(root.findtext(".//control[@id='214']/onleft"), "510")
+        self.assertEqual(root.findtext(".//control[@id='214']/onright"), "215")
     def test_declared_metadata_only(self):
         api=self.load()
         xml=b"""<addon id="test.addon" provider-name="[B] A developer">

@@ -26,12 +26,18 @@ from remote_readme import ReadmeError, readme_at_version
 from tutorials import tutorial_target
 
 LIST_ID = 510
+PANE_TEXT_ID = 213
+PANE_SCROLL_ID = 214
+PANE_DOCS_ID = 215
+PANE_RESOURCES_ID = 216
+PANE_HEADING_ID = 217
 DETAIL_TEXT_ID = 200
 DETAIL_LABEL_ID = 201
 BTN_SEARCH_ID = 300
 BTN_CLEAR_ID = 301
 BTN_SOURCE_ID = 302
 BTN_FILTER_ID = 308
+BTN_STATUS_ID = 309
 FILTER_SUMMARY_ID = 202
 
 LOCAL_DOC_NAMES = ('README.md', 'README.txt', 'README', 'HELP.md', 'HELP.txt')
@@ -449,47 +455,16 @@ def _details_text(row, info, dependency_text=None):
     return '\n\n'.join(parts)
 
 
-class AddonDetails(xbmcgui.WindowXMLDialog):
-    """Identity, provenance, description and declared developer details."""
-
-    def __init__(self, *args, **kwargs):
-        self._row = kwargs['row']
-        self._info = kwargs['info']
-        self._dependency_text = kwargs.get('dependency_text')
-        self.playback = None
-
-    def onInit(self):
-        row = self._row
-        state = row.get('enabled')
-        status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
-        self.getControl(410).setLabel(clean(row.get('name')) or row['id'])
-        self.getControl(411).setImage(_icon(row, self._info))
-        facts = [
-            'ID: ' + row['id'],
-            'Version: ' + (clean(row.get('version')) or 'Unknown'),
-            status + '  •  ' + CATEGORIES.get(row.get('category'), 'Unknown category'),
-            SOURCES.get(row.get('source'), SOURCES['unknown']),
-            LOCATIONS.get(row.get('location'), LOCATIONS['unknown']),
-        ]
-        if row.get('origin'):
-            facts.append('Repository: ' + row['origin'])
-        self.getControl(412).setText('\n'.join(facts))
-        self.getControl(413).setText(_details_text(row, self._info, self._dependency_text))
-        self.setFocusId(420)
-
-    def onClick(self, control_id):
-        if control_id == 420:
-            self.close()
-        elif control_id == 421:
-            _read_docs(self._row, xbmcgui.Dialog())
-        elif control_id == 422:
-            self.playback = _resources(self._row, xbmcgui.Dialog())
-            if self.playback:
-                self.close()
-
-    def onAction(self, action):
-        if action.getId() in (10, 92):
-            self.close()
+def _pane_text(row, info, dependency_text):
+    facts = [
+        'ID: ' + row['id'],
+        'Version: ' + (clean(row.get('version')) or 'Unknown'),
+        'Category: ' + CATEGORIES.get(row.get('category'), 'Unknown category'),
+        'Location: ' + LOCATIONS.get(row.get('location'), LOCATIONS['unknown']),
+    ]
+    if row.get('origin'):
+        facts.append('Repository: ' + row['origin'])
+    return '\n'.join(facts) + '\n\n' + _details_text(row, info, dependency_text)
 
 
 class Explorer(xbmcgui.WindowXML):
@@ -506,6 +481,7 @@ class Explorer(xbmcgui.WindowXML):
         self._state = 'all'
         self._location = 'all'
         self._source = 'all'
+        self._repository = ''
         self._manifest_cache = {}
         self._screenshot_cache = {}
         self._order = 'az'
@@ -515,6 +491,8 @@ class Explorer(xbmcgui.WindowXML):
     def _apply_browser_options(self):
         self._view = browse(filter_rows(self._rows, self._query), self._category,
                             self._state, self._location, self._order, self._source)
+        if self._repository:
+            self._view = [row for row in self._view if row.get('origin') == self._repository]
         self._refresh_list()
 
     def _info(self, row):
@@ -531,12 +509,26 @@ class Explorer(xbmcgui.WindowXML):
         return self._screenshot_cache[key]
 
     def _choose_source(self):
-        choices = {'all': 'All sources', **SOURCES}
+        choices = {(key, ''): label for key, label in {'all': 'All sources', **SOURCES}.items()}
+        repositories = {row['origin'] for row in self._rows
+                        if row.get('source') == 'third_party' and row.get('origin')}
+        for ident in sorted(repositories, key=lambda ident: (self._names.get(ident, ident).casefold(), ident)):
+            name = self._names.get(ident, ident)
+            choices[('third_party', ident)] = f'{name} ({ident})' if name != ident else ident
         keys = list(choices)
-        selected = xbmcgui.Dialog().select('Add-on source', list(choices.values()),
-                                           preselect=keys.index(self._source))
+        selected = xbmcgui.Dialog().select('Add-on source or repository', list(choices.values()),
+                                           preselect=keys.index((self._source, self._repository)))
         if 0 <= selected < len(keys):
-            self._source = keys[selected]
+            self._source, self._repository = keys[selected]
+            self._apply_browser_options()
+
+    def _choose_status(self):
+        options = {'all': 'Any status', **STATES}
+        keys = list(options)
+        result = xbmcgui.Dialog().select('Add-on status', list(options.values()),
+                                        preselect=keys.index(self._state))
+        if 0 <= result < len(keys):
+            self._state = keys[result]
             self._apply_browser_options()
 
     def _filters(self):
@@ -554,6 +546,7 @@ class Explorer(xbmcgui.WindowXML):
             return
         if choice == len(groups):
             self._category = self._state = self._location = self._source = 'all'
+            self._repository = ''
             self._order = 'az'
         else:
             label, attr, options = groups[choice]
@@ -602,6 +595,8 @@ class Explorer(xbmcgui.WindowXML):
     def _render_preview(self):
         filters = [labels[key] for key, labels in ((self._source, SOURCES), (self._category, CATEGORIES),
                    (self._state, STATES), (self._location, LOCATIONS)) if key != 'all']
+        if self._repository:
+            filters[0] = self._names.get(self._repository, self._repository)
         summary = '  •  '.join(filters + ([f'Search: {self._query[:28]}'] if self._query else []))
         self.getControl(FILTER_SUMMARY_ID).setLabel(summary or 'All sources  •  ' + ORDERS[self._order])
         count = f'{len(self._view)} of {len(self._rows)} add-ons'
@@ -613,8 +608,7 @@ class Explorer(xbmcgui.WindowXML):
         self.getControl(203).setImage(_icon(row, info) if row else '')
         screenshot = self._preview_screenshot(row, info) if row else ''
         self.getControl(210).setImage(screenshot)
-        self.getControl(210).setVisible(bool(screenshot))
-        self.getControl(211).setVisible(bool(screenshot))
+
         self.getControl(204).setLabel((row.get("name") or row["id"]) if row else 'No matches')
         state = row.get('enabled') if row else None
         status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
@@ -622,18 +616,28 @@ class Explorer(xbmcgui.WindowXML):
         self.getControl(205).setLabel(f'{status}  •  {source_label}' if row else '')
         declared, used_by = self._relationships(row, preview=True) if row else ('', '')
         for heading, body, content in ((206, 207, declared), (208, 209, used_by)):
-            self.getControl(heading).setVisible(row is not None)
             self.getControl(body).setText(content)
         description = (_description(row) if row else
                        ('Clear search or change filters to see more add-ons.'
                         if self._rows else 'Kodi did not return any installed add-ons.'))
         full, compact = self.getControl(DETAIL_TEXT_ID), self.getControl(212)
-        full.setVisible(not screenshot)
-        compact.setVisible(bool(screenshot))
         if screenshot:
             compact.setText(clean(row.get('summary')) or description)
         else:
             full.setText(description)
+
+        for control in (206, 207, 208, 209):
+            self.getControl(control).setVisible(row is not None)
+        for control in (210, 211, 212):
+            self.getControl(control).setVisible(bool(screenshot))
+        full.setVisible(not screenshot)
+        self.getControl(PANE_TEXT_ID).setText(
+            _pane_text(row, info, self._relationships(row)) if row else '')
+
+    def _enter_pane(self):
+        self._sync_selection()
+        if self._selected() is not None:
+            self.setFocusId(PANE_SCROLL_ID)
 
     def _relationships(self, row, *, preview=False):
         return _dependency_text(row, self._names, self._reverse.get(row['id'], ()),
@@ -644,20 +648,18 @@ class Explorer(xbmcgui.WindowXML):
 
     def onClick(self, controlId):
         if controlId == LIST_ID:
-            self._sync_selection()
+            self._enter_pane()
+        elif controlId in (PANE_DOCS_ID, PANE_RESOURCES_ID):
             row = self._selected()
             if row is None:
                 return
-            details = AddonDetails('AddonDetails.xml', ADDON_PATH, 'Default', '720p',
-                                   row=row, info=self._info(row),
-                                   dependency_text=self._relationships(row))
-            details.doModal()
-            if details.playback:
-                self.close()
-                xbmc.Player().play(details.playback)
+            if controlId == PANE_DOCS_ID:
+                _read_docs(row, xbmcgui.Dialog())
             else:
-                self.setFocusId(LIST_ID)
-                self._sync_selection()
+                playback = _resources(row, xbmcgui.Dialog())
+                if playback:
+                    self.close()
+                    xbmc.Player().play(playback)
         elif controlId == BTN_SEARCH_ID:
             keyboard = xbmc.Keyboard(self._query, 'Search add-ons')
             keyboard.doModal()
@@ -671,6 +673,8 @@ class Explorer(xbmcgui.WindowXML):
             self._filters()
         elif controlId == BTN_SOURCE_ID:
             self._choose_source()
+        elif controlId == BTN_STATUS_ID:
+            self._choose_status()
 
     def onFocus(self, controlId):
         if controlId == LIST_ID:
@@ -678,7 +682,14 @@ class Explorer(xbmcgui.WindowXML):
 
     def onAction(self, action):
         if action.getId() in (10, 92):
-            self.close()
+            try:
+                focus = self.getFocusId()
+            except RuntimeError:
+                focus = None
+            if focus in (PANE_SCROLL_ID, PANE_DOCS_ID, PANE_RESOURCES_ID):
+                self.setFocusId(LIST_ID)
+            else:
+                self.close()
         else:
             self._sync_selection()
 

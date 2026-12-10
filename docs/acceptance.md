@@ -42,3 +42,9 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - Tested the packaged preview offline in Kodi 21.3. Moving onto Add-on Explorer displayed its first packaged screenshot and the compact description; moving to an add-on without screenshots restored the full-width description and removed the image. OK and Back preserved the selection and preview.
 - The screenshot reader prefers valid local manifest assets and falls back to supported local README image references. Tests cover skipping online or escaping paths, avoiding a README read when unnecessary, and deduplicating gallery images.
 - 38 offline tests passed and the ZIP matched the tested package.
+
+## 0.5.9 inline details and filter shortcuts
+
+- Verified in disposable Kodi 21.3: Right moved focus to details in the same window; Down scrolled to developer metadata; Resources opened from the pane. Left and Back both returned to the highlighted row and restored the preview. Back from the list exited Kodi Explorer.
+- The direct Disabled filter combined with a specific third-party repository and returned exactly the one matching fixture. Offline tests also cover distinct repository IDs and resetting the source without changing status.
+- All 40 offline tests passed. The checked ZIP matched the native-tested package. Shield was not exercised.

@@ -32,7 +32,7 @@
     <control type="button" id="302">
       <left>48</left>
       <top>106</top>
-      <width>126</width>
+      <width>106</width>
       <height>43</height>
       <label>Source</label>
       <font>font20</font>
@@ -43,14 +43,32 @@
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
       <onup>302</onup>
       <onleft>302</onleft>
-      <onright>300</onright>
+      <onright>309</onright>
       <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
       <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">302</ondown>
     </control>
-    <control type="button" id="300">
-      <left>182</left>
+    <control type="button" id="309">
+      <left>162</left>
       <top>106</top>
-      <width>126</width>
+      <width>107</width>
+      <height>43</height>
+      <label>Status</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>center</align>
+      <textoffsetx>0</textoffsetx>
+      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
+      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onup>309</onup>
+      <onleft>302</onleft>
+      <onright>300</onright>
+      <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
+      <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">309</ondown>
+    </control>
+    <control type="button" id="300">
+      <left>277</left>
+      <top>106</top>
+      <width>97</width>
       <height>43</height>
       <label>Search</label>
       <font>font20</font>
@@ -60,15 +78,15 @@
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
       <onup>300</onup>
-      <onleft>302</onleft>
+      <onleft>309</onleft>
       <onright>301</onright>
       <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
       <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">300</ondown>
     </control>
     <control type="button" id="301">
-      <left>316</left>
+      <left>382</left>
       <top>106</top>
-      <width>126</width>
+      <width>125</width>
       <height>43</height>
       <label>Clear search</label>
       <font>font20</font>
@@ -84,9 +102,9 @@
       <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">301</ondown>
     </control>
     <control type="button" id="308">
-      <left>450</left>
+      <left>515</left>
       <top>106</top>
-      <width>126</width>
+      <width>129</width>
       <height>43</height>
       <label>More filters</label>
       <font>font20</font>
@@ -102,9 +120,9 @@
       <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">308</ondown>
     </control>
     <control type="label" id="202">
-      <left>606</left>
+      <left>664</left>
       <top>108</top>
-      <width>626</width>
+      <width>568</width>
       <height>38</height>
       <label />
       <font>font18</font>
@@ -148,7 +166,7 @@
       <onup>302</onup>
       <ondown>noop</ondown>
       <onleft>302</onleft>
-      <onright>noop</onright>
+      <onright>214</onright>
       <scrolltime>110</scrolltime>
       <pagecontrol>516</pagecontrol>
       <itemlayout width="475" height="50">
@@ -244,17 +262,19 @@
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
       <scrolltime>160</scrolltime>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
-    <control type="label">
+    <control type="label" id="218">
       <left>605</left>
       <top>673</top>
       <width>627</width>
       <height>26</height>
-      <label>Left: filters   •   OK: details   •   Back: exit</label>
+      <label>Left: filters   •   Right: details   •   Back: exit</label>
       <font>font18</font>
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
       <aligny>center</aligny>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="label" id="206">
       <left>627</left>
@@ -265,6 +285,7 @@
       <textcolor>FF9FD8DA</textcolor>
       <label>DEPENDENCIES</label>
       <aligny>center</aligny>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="textbox" id="207">
       <left>627</left>
@@ -273,6 +294,7 @@
       <height>57</height>
       <font>font18</font>
       <textcolor>FFF1F5F9</textcolor>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="label" id="208">
       <left>627</left>
@@ -283,6 +305,7 @@
       <textcolor>FF9FD8DA</textcolor>
       <label>USED BY INSTALLED ADD-ONS</label>
       <aligny>center</aligny>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="textbox" id="209">
       <left>627</left>
@@ -291,6 +314,7 @@
       <height>57</height>
       <font>font18</font>
       <textcolor>FFF1F5F9</textcolor>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="image" id="210">
       <left>940</left>
@@ -298,6 +322,7 @@
       <width>266</width>
       <height>150</height>
       <aspectratio>keep</aspectratio>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="label" id="211">
       <left>940</left>
@@ -309,6 +334,7 @@
       <label>LOCAL SCREENSHOT</label>
       <align>center</align>
       <aligny>center</aligny>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
     <control type="textbox" id="212">
       <left>627</left>
@@ -317,6 +343,89 @@
       <height>150</height>
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+    </control>
+    <control type="textbox" id="213">
+      <left>627</left>
+      <top>340</top>
+      <width>563</width>
+      <height>254</height>
+      <font>font20</font>
+      <textcolor>FFF1F5F9</textcolor>
+      <pagecontrol>214</pagecontrol>
+      <scrolltime>120</scrolltime>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+    </control>
+    <control type="scrollbar" id="214">
+      <left>1214</left>
+      <top>340</top>
+      <width>9</width>
+      <height>254</height>
+      <orientation>vertical</orientation>
+      <showonepage>true</showonepage>
+      <texturesliderbg colordiffuse="FF263649">explorer-solid.png</texturesliderbg>
+      <texturesliderbar colordiffuse="FF5E7A89">explorer-solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="FF3BE0D4">explorer-solid.png</texturesliderbarfocus>
+      <onleft>510</onleft>
+      <onright>215</onright>
+      <visible>Integer.IsGreater(Container(510).NumItems,0)</visible>
+    </control>
+    <control type="button" id="215">
+      <left>627</left>
+      <top>608</top>
+      <width>182</width>
+      <height>42</height>
+      <label>Read local docs</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>center</align>
+      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
+      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onleft>214</onleft>
+      <onright>216</onright>
+      <onup>214</onup>
+      <ondown>215</ondown>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+    </control>
+    <control type="button" id="216">
+      <left>823</left>
+      <top>608</top>
+      <width>182</width>
+      <height>42</height>
+      <label>Resources</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>center</align>
+      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
+      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onleft>215</onleft>
+      <onright>216</onright>
+      <onup>214</onup>
+      <ondown>216</ondown>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+    </control>
+    <control type="label" id="217">
+      <left>627</left>
+      <top>303</top>
+      <width>583</width>
+      <height>30</height>
+      <font>font18</font>
+      <textcolor>FF9FD8DA</textcolor>
+      <label>ADD-ON DETAILS</label>
+      <aligny>center</aligny>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+    </control>
+    <control type="label" id="219">
+      <left>605</left>
+      <top>673</top>
+      <width>627</width>
+      <height>26</height>
+      <label>Left/Back: list   •   Up/Down: scroll   •   Right: actions</label>
+      <font>font18</font>
+      <textcolor>FFAFC0CC</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
     </control>
   </controls>
 </window>
