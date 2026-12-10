@@ -18,11 +18,12 @@ class ExplorerTest(unittest.TestCase):
     def test_real_rpc_shape_and_disabled(self):
         calls=[]
         rows=[{"name":"Zeta","addonid":"x.zeta","enabled":True,"type":"xbmc.gui.skin"},
-              {"name":"Alpha","addonid":"x.alpha","enabled":False,"type":"xbmc.python.script"}]
+              {"name":"Alpha","addonid":"x.alpha","enabled":False,"type":"xbmc.python.script","broken":False}]
         api=self.load({"result":{"addons":rows}},calls)
         got=api["_fetch_installed_addons"]()
         self.assertEqual([r["id"] for r in got],["x.alpha","x.zeta"])
         self.assertIs(got[0]["enabled"],False)
+        self.assertEqual(got[0]["broken"],"")
         self.assertEqual([r["category"] for r in got], ["program", "skin"])
         self.assertNotIn("type", calls[0]["params"]["properties"])
         self.assertEqual(calls[0]["method"],"Addons.GetAddons")
@@ -36,11 +37,10 @@ class ExplorerTest(unittest.TestCase):
             {"id":"x.alpha", "name":"Alpha", "category":"program", "enabled":True},
             {"id":"x.beta", "name":"Beta", "category":"skin", "enabled":False},
         ])
-        window._refresh_list = lambda: None
+        window._refresh_list = lambda **kw: None
         window._query = 'beta'
-        window._page = 2
         window.onClick(308)
-        self.assertEqual((window._category, window._query, window._page), ('program', 'beta', 0))
+        self.assertEqual((window._category, window._query), ('program', 'beta'))
         self.assertEqual(window._view, [])
         window.onClick(308)
         self.assertEqual(window._state, 'all')  # cancelled Status dialog
@@ -52,73 +52,147 @@ class ExplorerTest(unittest.TestCase):
         self.assertEqual((window._category, window._query), ('all', 'beta'))
         self.assertEqual([row['id'] for row in window._view], ['x.beta'])
 
-    def test_empty_results_keep_a_reachable_filter_button(self):
-        api = self.load()
-        window = api["Explorer"](items=[])
-        seen = []
-        control = types.SimpleNamespace(setVisible=lambda _:None, setEnabled=lambda _:None,
-                                        setNavigation=lambda *_:None)
-        window.getControl = lambda _:control
-        window._render_details = lambda:None
-        window.setFocusId = seen.append
-        window.getFocusId = lambda:510
-        window._refresh_list()
-        self.assertEqual(seen, [308])
-        window.getFocusId = lambda:300
-        window._refresh_list()
-        self.assertEqual(seen, [308])
-
-    def test_directional_navigation_across_pages_and_back_to_selection(self):
+    def test_source_filter_combines_with_search(self):
         api = self.load()
         window = api["Explorer"](items=[
-            {"id": f"test.{i}", "name": f"Test {i}", "category": "program"}
-            for i in range(8)
+            {"id":"test.a", "name":"Sample A", "source":"stock"},
+            {"id":"test.b", "name":"Sample B", "source":"official"},
+            {"id":"test.c", "name":"Another", "source":"official"},
+            {"id":"test.d", "name":"Sample D", "source":"third_party"},
         ])
-        class Control:
-            def setVisible(self, value):
-                self.visible = value
+        window._refresh_list = lambda **kw: None
+        window._query = "sample"
+        chosen = iter((2, -1, 3))
+        api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=lambda *a, **k:next(chosen))
+        for expected in ("test.b", "test.b", "test.d"):
+            window.onClick(302)
+            self.assertEqual([r["id"] for r in window._view], [expected])
 
-            def setEnabled(self, value):
-                self.enabled = value
+    def test_specific_repository_and_top_level_status_compose(self):
+        api = self.load()
+        window = api["Explorer"](items=[
+            {"id":"a", "source":"third_party", "origin":"repo.a", "enabled":True},
+            {"id":"b", "source":"third_party", "origin":"repo.a", "enabled":False},
+            {"id":"c", "source":"third_party", "origin":"repo.b", "enabled":False},
+            {"id":"d", "source":"official", "origin":"repository.xbmc.org", "enabled":False},
+            {"id":"repo.a", "name":"Sample Repository"},
+        ])
+        calls = []
+        selections = iter((6, 2, 0))
+        def select(title, choices, **kw):
+            calls.append((title, choices))
+            return next(selections)
+        api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=select)
+        window._refresh_list = lambda: None
+        window.onClick(302)
+        self.assertIn("Sample Repository (repo.a)", calls[0][1])
+        self.assertEqual([row["id"] for row in window._view], ["a", "b"])
+        window.onClick(309)
+        self.assertEqual([row["id"] for row in window._view], ["b"])
+        window.onClick(302)
+        self.assertEqual([row["id"] for row in window._view], ["b", "c", "d"])
 
-            def setNavigation(self, *neighbors):
-                self.neighbors = tuple(control.id for control in neighbors)
-
-            def setLabel(self, _):
-                pass
-
-        controls = {i: Control() for i in (*range(300, 309), *range(510, 516))}
-        for control_id, control in controls.items():
-            control.id = control_id
-        focus = [510]
-        window.getControl = controls.__getitem__
-        window.getFocusId = lambda: focus[-1]
-        window.setFocusId = focus.append
-        window._render_details = lambda: None
-        window._refresh_list()
-        window.onFocus(513)
-        self.assertEqual(controls[513].neighbors[3], 307)
-        self.assertEqual(controls[307].neighbors, (307, 305, 513, 306))
-        self.assertEqual(controls[306].neighbors, (306, 305, 307, 306))
-        self.assertFalse(controls[304].enabled)
-        focus.append(305)
-        window.onClick(305)
-        self.assertEqual((window._page, window._pos, focus[-1]), (1, 6, 304))
-        self.assertTrue(controls[304].enabled)
-        self.assertFalse(controls[305].enabled)
-        self.assertFalse(controls[512].visible)
-        window.onFocus(511)
-        window.onFocus(512)
-        self.assertEqual(window._pos, 7)
-        self.assertEqual(controls[511].neighbors, (510, 308, 511, 307))
-        self.assertEqual(controls[307].neighbors[2], 511)
-        window.onClick(305)
-        self.assertEqual(window._page, 1)
+    def test_native_list_contains_all_rows_and_handles_empty_results(self):
+        api = self.load()
+        api["xbmcgui"].ListItem = lambda **kw: kw["label"]
+        window = api["Explorer"](items=[{"id":f"test.{i:02d}"} for i in range(24)])
+        from unittest.mock import Mock
+        listing = Mock()
+        listing.getSelectedPosition.return_value = 0
+        window.getControl = lambda cid: listing
+        window.setFocusId = Mock()
+        window.getFocusId = lambda: 510
+        window._render_preview = Mock()
+        window.onInit()
+        listing.addItems.assert_called_once_with([f"test.{i:02d}" for i in range(24)])
+        window.setFocusId.assert_called_with(510)
+        listing.getSelectedPosition.return_value = 18
+        window.onAction(types.SimpleNamespace(getId=lambda: 4))
+        self.assertEqual(window._selected()["id"], "test.18")
         window._query = 'no matches'
         window._apply_browser_options()
-        self.assertEqual(focus[-1], 308)
-        self.assertTrue(all(not controls[i].enabled for i in (302, 304, 305, 306, 307)))
-        self.assertEqual(controls[308].neighbors, (303, 308, 301, 308))
+        listing.setVisible.assert_called_with(False)
+        window.setFocusId.assert_called_with(302)
+        self.assertIsNone(window._selected())
+
+    def test_ok_focuses_inline_pane_and_back_restores_native_selection(self):
+        from unittest.mock import Mock
+        api = self.load()
+        window = api["Explorer"](items=[{"id":f"addon.{i:02d}"} for i in range(20)])
+        listing = Mock()
+        listing.getSelectedPosition.return_value = 14
+        window.getControl = lambda _: listing
+        window.getFocusId = lambda: 214
+        window.setFocusId = Mock()
+        window._render_preview = Mock()
+        window.onClick(510)
+        window.setFocusId.assert_called_with(214)
+        window.onAction(types.SimpleNamespace(getId=lambda: 92))
+        self.assertEqual(window._selected()["id"], "addon.14")
+        window.setFocusId.assert_called_with(510)
+
+    def test_no_result_cannot_open_inline_pane(self):
+        window = self.load()["Explorer"](items=[])
+        window.onClick(510)
+        self.assertIsNone(window._selected())
+
+    def test_back_exits_the_browser(self):
+        api = self.load()
+        window = api["Explorer"](items=[])
+        from unittest.mock import Mock
+        window.close = Mock()
+        window.getFocusId = lambda: 510
+        window.onAction(types.SimpleNamespace(getId=lambda: 92))
+        window.close.assert_called_once_with()
+
+    def test_details_put_main_information_and_support_together(self):
+        api = self.load()
+        body = api["_details_text"]({"description":"Full description", "author":"Example",
+                                     "deprecated":True, "disclaimer":"Example notice"},
+                                    {"license":"MIT", "dependencies":["xbmc.python (3.0)"]})
+        for value in ("Full description", "Example notice", "deprecated", "Developer: Example",
+                      "License: MIT", "xbmc.python (3.0)"):
+            self.assertIn(value, body)
+
+    def test_dependency_api_normalizes_optional_and_deduplicates(self):
+        api = self.load({"result":{"addons":[
+            {"addonid":"plugin.app", "dependencies":[
+                {"addonid":"module.a", "optional":True},
+                {"addonid":"module.a", "version":"1.2.0", "optional":False},
+                {"addonid":"module.b", "optional":True}, {}, "junk"
+            ]},
+            {"addonid":"module.a", "dependencies":[]},
+            {"addonid":"module.b"}
+        ]}})
+        records = {r["id"]:r for r in api["_fetch_installed_addons"]()}
+        self.assertEqual(records["plugin.app"]["dependencies"],
+                         [("module.a", "1.2.0", False), ("module.b", "", True)])
+        self.assertEqual(records["module.a"]["dependencies"], [])
+        self.assertIsNone(records["module.b"]["dependencies"])
+
+    def test_reverse_dependencies_include_hidden_and_disabled_rows(self):
+        window = self.load()["Explorer"](items=[
+            {"id":"module.base", "name":"Base", "dependencies":[]},
+            {"id":"plugin.hidden", "name":"Hidden User", "enabled":False,
+             "dependencies":[("module.base", "1.0", True)]},
+            {"id":"plugin.shown", "name":"Visible User", "enabled":True,
+             "dependencies":[("module.base", "1.0", False)]},
+        ])
+        window._view = [window._view[0]]
+        required, used = window._relationships(window._view[0], preview=True)
+        self.assertEqual(required, "None declared")
+        self.assertEqual(used, "Visible User\nHidden User (optional)")
+
+    def test_preview_bounds_relationships_and_reports_missing_data(self):
+        api = self.load()
+        row = {"dependencies":[(x, "", False) for x in ("mod.a", "mod.b", "mod.c")]}
+        full, used = api["_dependency_text"](row, {}, (), False)
+        self.assertIn("mod.c", full)
+        self.assertIn("did not report", used)
+        self.assertEqual(api["_dependency_text"](row, {}, (), False, preview=True),
+                         ("mod.a\n+2 more in Details", "Not fully known"))
+        self.assertEqual(api["_dependency_text"]({}, {}, (), False, preview=True)[0],
+                         "Not reported by Kodi")
 
     def test_search_cancel_keeps_query(self):
         api = self.load()
@@ -160,7 +234,13 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","308","300","301","302","303","304","305","306","307","510","511","512","513","514","515"})
+                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","308","309","300","301","302","510","516"})
+        listing=root.find(".//control[@id='510']")
+        self.assertEqual(listing.get("type"),"list")
+        self.assertEqual(listing.findtext("onleft"),"302")
+        self.assertEqual(root.findtext(".//control[@id='213']/pagecontrol"), "214")
+        self.assertEqual(root.findtext(".//control[@id='214']/onleft"), "510")
+        self.assertEqual(root.findtext(".//control[@id='214']/onright"), "215")
     def test_declared_metadata_only(self):
         api=self.load()
         xml=b"""<addon id="test.addon" provider-name="[B] A developer">
@@ -208,6 +288,30 @@ class ExplorerTest(unittest.TestCase):
             self.assertEqual(m.resolve_image(d,"img.jpg"),str(p/"img.jpg"))
             for target in ("../image.jpg","smb://server/img.jpg","//host/img.jpg","non-image.jpg","image.svg"):
                 self.assertIsNone(m.resolve_image(d,target))
+    def test_inline_screenshot_prefers_manifest_without_opening_readme(self):
+        api = self.load()
+        pick = api["_local_screenshots"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p/"first.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"fixture")
+            (p/"second.jpg").write_bytes(b"\xff\xd8\xfffixture")
+            with patch.dict(pick.__globals__, {"read_local_doc":lambda *a, **k:self.fail("unnecessary README read")}):
+                found = pick(d, {"screenshots":["https://example.invalid/remote.png",
+                                                "missing.png", "first.png", "second.jpg"]}, limit=1)
+            self.assertEqual(found, [("Screenshot", str(p/"first.png"))])
+
+    def test_local_screenshot_fallback_skips_unsafe_and_deduplicates(self):
+        pick = self.load()["_local_screenshots"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p/"ok.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"fixture")
+            (p/"README.md").write_text("![remote](https://example.invalid/a.png)\n"
+                                       "![escaping](../a.png)\n![Example](ok.png)\n"
+                                       "![also](ok.png)\n")
+            self.assertEqual(pick(d, {}, limit=1), [("Example", str(p/"ok.png"))])
+            self.assertEqual(pick(d, {"screenshots":["ok.png"]}), [("Screenshot", str(p/"ok.png"))])
+            self.assertEqual(pick("", {"screenshots":["ok.png"]}), [])
+
     def test_public_targets_are_strict_and_canonical(self):
         import public_targets as m
         self.assertEqual(m.github_repo("https://github.com/xbmc/xbmc.git"),("xbmc","xbmc"))

@@ -76,7 +76,7 @@ def _text(value):
     return value.casefold() if isinstance(value, str) else ''
 
 
-def browse(rows, selected_category='all', state='all', place='all', order='az'):
+def browse(rows, selected_category='all', state='all', place='all', order='az', selected_source='all'):
     """Compose selections without mutating the caller's inventory."""
     result = []
     for row in rows:
@@ -87,6 +87,8 @@ def browse(rows, selected_category='all', state='all', place='all', order='az'):
         if state != 'all' and actual_state != state:
             continue
         if place != 'all' and row.get('location', 'unknown') != place:
+            continue
+        if selected_source != 'all' and row.get('source', 'unknown') != selected_source:
             continue
         result.append(row)
 
