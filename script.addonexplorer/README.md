@@ -1,6 +1,6 @@
 # Add-on Explorer
 
-Browse the add-ons already installed in Kodi. Select a row to see its details. Explorer doesn't change other add-ons.
+Browse the add-ons already installed in Kodi. Select a row to see its details. Explorer only changes add-on state through the Kodi action you select.
 
 ## Browse and filter
 
@@ -20,3 +20,7 @@ The right pane shows the description, installation facts, developer links, licen
 Explorer asks before looking up a README from a declared public GitHub repository. It tries references for the installed version first. You can separately choose the default branch, which may be different. YouTube playback requires the separately installed and enabled Kodi YouTube add-on.
 
 Everything else can be used offline. Use Back to leave a dialog or exit Explorer.
+
+## Kodi add-on controls
+
+Press Right in the details pane to reach Enable in Kodi or Kodi add-ons, and Kodi updates. Kodi handles enabling, permission checks, and applying updates. The status line reflects Kodi's current Available updates list; it does not check the network in the background. Use Kodi's add-on browser to refresh repositories if needed.

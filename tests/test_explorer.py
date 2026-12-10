@@ -68,6 +68,31 @@ class ExplorerTest(unittest.TestCase):
             window.onClick(302)
             self.assertEqual([r["id"] for r in window._view], [expected])
 
+    def test_update_status_reads_only_kodi_listing(self):
+        api = self.load()
+        calls = []
+        api["xbmcvfs"].listdir = lambda url: (calls.append(url) or [], [
+            "addons://outdated/plugin.video.fixture", "update_all", "update_allowed",
+            "invalid shell,()"])
+        self.assertEqual(api["_available_updates"](), {"plugin.video.fixture"})
+        self.assertEqual(calls, ["addons://outdated/"])
+        api["xbmcvfs"].listdir = lambda url: ([], [])
+        self.assertEqual(api["_available_updates"](), set())
+
+    def test_management_uses_only_native_kodi_actions(self):
+        api = self.load()
+        window = api["Explorer"](items=[])
+        calls = []
+        api["xbmc"].executebuiltin = lambda *args: calls.append(args)
+        window._reload_inventory = lambda ident: calls.append(("refresh", ident))
+        window._manage({"id":"test.disabled","enabled":False})
+        window._manage({"id":"bad),UpdateAddonRepos(","enabled":False})
+        window._manage({"id":"test.installed","enabled":True},updates=True)
+        self.assertEqual(calls, [
+            ("EnableAddon(test.disabled)", True), ("refresh","test.disabled"),
+            ("ActivateWindow(AddonBrowser,addons://outdated/,return)",)])
+        self.assertEqual(window._restore_id, "test.installed")
+
     def test_specific_repository_and_top_level_status_compose(self):
         api = self.load()
         window = api["Explorer"](items=[
@@ -83,7 +108,7 @@ class ExplorerTest(unittest.TestCase):
             calls.append((title, choices))
             return next(selections)
         api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=select)
-        window._refresh_list = lambda: None
+        window._refresh_list = lambda **kwargs: None
         window.onClick(302)
         self.assertIn("Sample Repository (repo.a)", calls[0][1])
         self.assertEqual([row["id"] for row in window._view], ["a", "b"])
@@ -234,7 +259,7 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","308","309","300","301","302","510","516"})
+                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","213","214","215","216","217","218","219","220","221","222","308","309","300","301","302","510","516"})
         listing=root.find(".//control[@id='510']")
         self.assertEqual(listing.get("type"),"list")
         self.assertEqual(listing.findtext("onleft"),"302")

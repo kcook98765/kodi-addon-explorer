@@ -1,28 +1,34 @@
 # Add-on Explorer for Kodi
 
-Browse the add-ons already installed in Kodi, see what they do, and read their documentation without leaving your TV. Add-on Explorer complements Kodi's built-in Add-on Manager. It doesn't install, update, enable, or disable other add-ons.
+Browse the add-ons already installed in Kodi, see what they do, and read their documentation without leaving your TV. Add-on Explorer complements Kodi's built-in Add-on Manager. It opens Kodi’s own controls to enable add-ons or install updates. Explorer does not make those changes on its own.
 
 ## Install Add-on Explorer
 
 ### Preferred: install from kcook-lab-repo
 
-Add-on Explorer 0.5.4 is available for **Kodi 21 Omega** in the [kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/). Kodi can find future updates when you install through the repository.
+Add-on Explorer is available for **Kodi 21 Omega** in the [kcook-lab-repo catalog](https://kcook98765.github.io/kcook-lab-repo/). Kodi can find future updates when you install through the repository.
 
 1. Follow the setup instructions on the catalog page if you haven't already installed kcook-lab-repo in Kodi.
 2. Go to **Add-ons → Install from repository → kcook-lab-repo → Program add-ons → Add-on Explorer** and select **Install**.
 3. Open **Add-ons → Program add-ons → Add-on Explorer**.
 
-Already installed through the repository? Use **Check for updates** to pick up versions published to the Omega catalog. If the catalog is still offering 0.5.4, the standalone 0.5.9 ZIP below is the manual update path.
+Already installed through the repository? Use **Check for updates** to pick up versions published to the Omega catalog. If the catalog hasn't offered 0.6.0 yet, the standalone ZIP below is the manual update path.
 
 ### Alternative: install the standalone ZIP
 
-**[Download the Add-on Explorer 0.5.9 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.9.zip)** · [SHA-256 checksum](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.5.9.zip.sha256)
+**[Download the Add-on Explorer 0.6.0 ZIP](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.6.0.zip)** · [SHA-256 checksum](https://raw.githubusercontent.com/kcook98765/kodi-addon-explorer/main/downloads/script.addonexplorer-0.6.0.zip.sha256)
 
 Use the installable ZIP, not GitHub's generated source-code archive. Save it somewhere Kodi can read, then choose **Add-ons → Add-on browser → Install from zip file**. If Kodi asks you to turn on **Unknown sources**, enable it only if you trust the file and turn it off again afterward if you don't need it.
 
 ![Published 0.5.4: Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
 
 Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, operating systems, and skins haven't been verified for this release. You don't need Kodi Lab, an AI service, or an account to use the add-on.
+
+## What's new in 0.6.0
+
+The right pane shows whether Kodi currently lists an update for the selected add-on. Press Right from the details scroll bar to reach **Enable in Kodi** (for disabled add-ons), **Kodi add-ons**, or **Kodi updates**. Kodi owns the confirmation, permissions and update installation. Explorer does not refresh repositories or install updates in the background. The **Status** toolbar filter works with the existing Source and Search filters.
+
+![Add-on Explorer showing Kodi’s native management actions](docs/media/explorer-060-native-controls.png)
 
 ## What’s new in 0.5.9
 
