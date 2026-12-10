@@ -37,6 +37,10 @@ Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, opera
 
 ![0.5.9 preview: detailed add-on overview, with installation facts and developer information](docs/media/explorer-059-details.png)
 
+## 0.6.0 management preview
+
+The right pane shows whether Kodi currently lists an update for the selected add-on. Press Right from the details scroll bar to reach **Enable in Kodi** (for disabled add-ons), **Kodi add-ons**, or **Kodi updates**. Kodi owns the confirmation, permissions and update installation. Explorer does not refresh repositories or install updates in the background. The **Status** toolbar filter works with the existing Source and Search filters.
+
 ## Docs and resources
 
 - **Read local docs** opens packaged README or HELP by section. **Resources** offers local screenshots, documentation links, and tutorials where provided.

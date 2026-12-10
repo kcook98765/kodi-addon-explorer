@@ -262,7 +262,7 @@
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
       <scrolltime>160</scrolltime>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="218">
       <left>605</left>
@@ -274,7 +274,7 @@
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
       <aligny>center</aligny>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="206">
       <left>627</left>
@@ -285,7 +285,7 @@
       <textcolor>FF9FD8DA</textcolor>
       <label>DEPENDENCIES</label>
       <aligny>center</aligny>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="textbox" id="207">
       <left>627</left>
@@ -294,7 +294,7 @@
       <height>57</height>
       <font>font18</font>
       <textcolor>FFF1F5F9</textcolor>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="208">
       <left>627</left>
@@ -305,7 +305,7 @@
       <textcolor>FF9FD8DA</textcolor>
       <label>USED BY INSTALLED ADD-ONS</label>
       <aligny>center</aligny>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="textbox" id="209">
       <left>627</left>
@@ -314,7 +314,7 @@
       <height>57</height>
       <font>font18</font>
       <textcolor>FFF1F5F9</textcolor>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="image" id="210">
       <left>940</left>
@@ -322,7 +322,7 @@
       <width>266</width>
       <height>150</height>
       <aspectratio>keep</aspectratio>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="211">
       <left>940</left>
@@ -334,7 +334,7 @@
       <label>LOCAL SCREENSHOT</label>
       <align>center</align>
       <aligny>center</aligny>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="textbox" id="212">
       <left>627</left>
@@ -343,7 +343,7 @@
       <height>150</height>
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
-      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>![Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="textbox" id="213">
       <left>627</left>
@@ -354,7 +354,7 @@
       <textcolor>FFF1F5F9</textcolor>
       <pagecontrol>214</pagecontrol>
       <scrolltime>120</scrolltime>
-      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="scrollbar" id="214">
       <left>1214</left>
@@ -373,7 +373,7 @@
     <control type="button" id="215">
       <left>627</left>
       <top>608</top>
-      <width>182</width>
+      <width>146</width>
       <height>42</height>
       <label>Read local docs</label>
       <font>font20</font>
@@ -385,12 +385,12 @@
       <onright>216</onright>
       <onup>214</onup>
       <ondown>215</ondown>
-      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="button" id="216">
-      <left>823</left>
+      <left>779</left>
       <top>608</top>
-      <width>182</width>
+      <width>127</width>
       <height>42</height>
       <label>Resources</label>
       <font>font20</font>
@@ -399,10 +399,10 @@
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
       <onleft>215</onleft>
-      <onright>216</onright>
+      <onright>220</onright>
       <onup>214</onup>
       <ondown>216</ondown>
-      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="217">
       <left>627</left>
@@ -413,7 +413,7 @@
       <textcolor>FF9FD8DA</textcolor>
       <label>ADD-ON DETAILS</label>
       <aligny>center</aligny>
-      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
     </control>
     <control type="label" id="219">
       <left>605</left>
@@ -425,7 +425,52 @@
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
       <aligny>center</aligny>
-      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216)]</visible>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
+    </control>
+    <control type="button" id="220">
+      <left>912</left>
+      <top>608</top>
+      <width>147</width>
+      <height>42</height>
+      <label>Kodi add-ons</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>center</align>
+      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
+      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onleft>216</onleft>
+      <onright>221</onright>
+      <onup>214</onup>
+      <ondown>220</ondown>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
+    </control>
+    <control type="button" id="221">
+      <left>1065</left>
+      <top>608</top>
+      <width>143</width>
+      <height>42</height>
+      <label>Kodi updates</label>
+      <font>font20</font>
+      <textcolor>FFFFFFFF</textcolor>
+      <align>center</align>
+      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
+      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onleft>220</onleft>
+      <onright>221</onright>
+      <onup>214</onup>
+      <ondown>221</ondown>
+      <visible>[Control.HasFocus(214) | Control.HasFocus(215) | Control.HasFocus(216) | Control.HasFocus(220) | Control.HasFocus(221)]</visible>
+    </control>
+    <control type="label" id="222">
+      <left>761</left>
+      <top>280</top>
+      <width>440</width>
+      <height>24</height>
+      <label />
+      <font>font18</font>
+      <textcolor>FFAFC0CC</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
     </control>
   </controls>
 </window>

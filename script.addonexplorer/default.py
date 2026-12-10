@@ -9,6 +9,7 @@ Inventory and local resources stay offline. Public GitHub lookup is explicit.
 """
 
 import json
+import re
 from pathlib import Path
 
 import xbmc
@@ -30,7 +31,10 @@ PANE_TEXT_ID = 213
 PANE_SCROLL_ID = 214
 PANE_DOCS_ID = 215
 PANE_RESOURCES_ID = 216
-PANE_HEADING_ID = 217
+PANE_ENABLE_ID = 220
+PANE_UPDATES_ID = 221
+UPDATE_STATUS_ID = 222
+ADDON_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 DETAIL_TEXT_ID = 200
 DETAIL_LABEL_ID = 201
 BTN_SEARCH_ID = 300
@@ -428,6 +432,20 @@ def _resources(row, dialog):
         return path
 
 
+def _available_updates():
+    """Use Kodi's cached available-update listing without refreshing repositories."""
+    try:
+        folders, files = xbmcvfs.listdir('addons://outdated/')
+    except (AttributeError, RuntimeError, OSError, TypeError, ValueError):
+        return None
+    if not isinstance(folders, list) or not isinstance(files, list):
+        return None
+    action_items = {'update_all', 'update_allowed'}
+    return {name.rstrip('/').rsplit('/', 1)[-1] for name in folders + files
+            if isinstance(name, str) and ADDON_ID_PATTERN.fullmatch(name.rstrip('/').rsplit('/', 1)[-1])
+            and name.rstrip('/').rsplit('/', 1)[-1] not in action_items}
+
+
 def _description(row):
     return clean(row.get('description')) or clean(row.get('summary')) or 'No description available.'
 
@@ -487,13 +505,15 @@ class Explorer(xbmcgui.WindowXML):
         self._order = 'az'
         self._view = browse(filter_rows(self._rows, self._query))
         self._pos = -1
+        self._update_ids = None
+        self._restore_id = ''
 
-    def _apply_browser_options(self):
+    def _apply_browser_options(self, selected_id=''):
         self._view = browse(filter_rows(self._rows, self._query), self._category,
                             self._state, self._location, self._order, self._source)
         if self._repository:
             self._view = [row for row in self._view if row.get('origin') == self._repository]
-        self._refresh_list()
+        self._refresh_list(selected_id=selected_id)
 
     def _info(self, row):
         key = row['id']
@@ -562,7 +582,7 @@ class Explorer(xbmcgui.WindowXML):
             setattr(self, attr, keys[new])
         self._apply_browser_options()
 
-    def _refresh_list(self):
+    def _refresh_list(self, *, selected_id=''):
         listing = self.getControl(LIST_ID)
         listing.reset()
         listing.setVisible(bool(self._view))
@@ -575,7 +595,8 @@ class Explorer(xbmcgui.WindowXML):
                     name += '  (disabled)'
                 items.append(xbmcgui.ListItem(label=name, offscreen=True))
             listing.addItems(items)
-            listing.selectItem(0)
+            position = next((i for i, row in enumerate(self._view) if row['id'] == selected_id), 0)
+            listing.selectItem(position)
             self.setFocusId(LIST_ID)
         else:
             self.setFocusId(BTN_SOURCE_ID)
@@ -614,6 +635,12 @@ class Explorer(xbmcgui.WindowXML):
         status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
         source_label = SOURCES.get(row.get('source'), SOURCES['unknown']) if row else ''
         self.getControl(205).setLabel(f'{status}  •  {source_label}' if row else '')
+        update = ''
+        if row:
+            update = ('Update status unavailable' if self._update_ids is None else
+                      'Update available in Kodi' if row['id'] in self._update_ids else 'No update listed by Kodi')
+        self.getControl(UPDATE_STATUS_ID).setLabel(update)
+        self.getControl(PANE_ENABLE_ID).setLabel('Enable in Kodi' if state is False else 'Kodi add-ons')
         declared, used_by = self._relationships(row, preview=True) if row else ('', '')
         for heading, body, content in ((206, 207, declared), (208, 209, used_by)):
             self.getControl(body).setText(content)
@@ -643,8 +670,41 @@ class Explorer(xbmcgui.WindowXML):
         return _dependency_text(row, self._names, self._reverse.get(row['id'], ()),
                                 self._deps_complete, preview=preview)
 
+    def _reload_inventory(self, selected_id):
+        rows = _fetch_installed_addons()
+        if rows:
+            self._rows = rows
+            self._names, self._reverse, self._deps_complete = _dependency_index(rows)
+            self._manifest_cache.clear()
+            self._screenshot_cache.clear()
+            if self._repository and not any(row.get('origin') == self._repository for row in rows):
+                self._repository = ''
+        self._update_ids = _available_updates()
+        self._apply_browser_options(selected_id=selected_id)
+
+    def _manage(self, row, *, updates=False):
+        if not row:
+            return
+        ident = row['id']
+        if not updates and row.get('enabled') is False:
+            if not ADDON_ID_PATTERN.fullmatch(ident):
+                return
+            # Kodi owns the confirmation and permission checks. Explorer never
+            # calls the installer and does not silently enable anything.
+            xbmc.executebuiltin(f'EnableAddon({ident})', True)
+            self._reload_inventory(ident)
+        else:
+            self._restore_id = ident
+            location = 'addons://outdated/' if updates else 'addons://user/'
+            xbmc.executebuiltin(f'ActivateWindow(AddonBrowser,{location},return)')
+
     def onInit(self):
-        self._refresh_list()
+        if self._restore_id:
+            ident, self._restore_id = self._restore_id, ''
+            self._reload_inventory(ident)
+        else:
+            self._update_ids = _available_updates()
+            self._refresh_list()
 
     def onClick(self, controlId):
         if controlId == LIST_ID:
@@ -660,6 +720,8 @@ class Explorer(xbmcgui.WindowXML):
                 if playback:
                     self.close()
                     xbmc.Player().play(playback)
+        elif controlId in (PANE_ENABLE_ID, PANE_UPDATES_ID):
+            self._manage(self._selected(), updates=controlId == PANE_UPDATES_ID)
         elif controlId == BTN_SEARCH_ID:
             keyboard = xbmc.Keyboard(self._query, 'Search add-ons')
             keyboard.doModal()
@@ -686,7 +748,7 @@ class Explorer(xbmcgui.WindowXML):
                 focus = self.getFocusId()
             except RuntimeError:
                 focus = None
-            if focus in (PANE_SCROLL_ID, PANE_DOCS_ID, PANE_RESOURCES_ID):
+            if focus in (PANE_SCROLL_ID, PANE_DOCS_ID, PANE_RESOURCES_ID, PANE_ENABLE_ID, PANE_UPDATES_ID):
                 self.setFocusId(LIST_ID)
             else:
                 self.close()

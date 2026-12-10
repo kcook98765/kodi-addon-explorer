@@ -48,3 +48,9 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - Verified in disposable Kodi 21.3: Right moved focus to details in the same window; Down scrolled to developer metadata; Resources opened from the pane. Left and Back both returned to the highlighted row and restored the preview. Back from the list exited Kodi Explorer.
 - The direct Disabled filter combined with a specific third-party repository and returned exactly the one matching fixture. Offline tests also cover distinct repository IDs and resetting the source without changing status.
 - All 40 offline tests passed. The checked ZIP matched the native-tested package. Shield was not exercised.
+
+## 0.6.0 native management preview
+
+- In disposable Kodi 21.3, pressing Enable in Kodi opened Kodi's own confirmation. Cancel left the synthetic add-on disabled. Confirm enabled it and refreshed Explorer on the same row.
+- A synthetic loopback repository offered an update while test Kodi was set to notify only. Explorer showed Update available in Kodi. The Kodi updates action opened the native Available updates screen. Selecting the fixture and pressing Kodi's Update button upgraded it from 2.0.0 to 3.0.0; returning to Explorer kept the selected row and cleared the pending status.
+- 42 offline tests passed. The unchanged 0.5.9 release candidate was not repackaged or republished. No real repositories or installed user add-ons were modified.
