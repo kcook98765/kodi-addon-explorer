@@ -17,3 +17,9 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - Stock inventory, search, details, local documentation and Back, using a native remote-control path, with a synthetic or self-documenting add-on for predictable results.
 - Test empty/invalid metadata, offline behavior, safe file resolution, oversized Markdown and no unapproved network access.
 - Save screenshots and video only from the qualified lane, with readable UI and no personal details. Update the private README only when artifacts match the implementation.
+
+## 0.5.5 browsing preview
+
+- Packaged runtime launched in network-isolated Kodi 21.3 Omega/Estuary on Linux. Verified stock filtering from Kodi’s own installed records and official and third-party filtering from explicit synthetic origin records. The manually installed Explorer remained in Manual / unknown.
+- Remote keys updated the image/description as focus moved, without entering the preview pane. OK opened the selected item’s detail window. Local docs and Resources opened from that window; Back restored the same item and page. Verified the second page from stock results and exit to Kodi Home.
+- 32 offline tests and release ZIP reproducibility checks passed. The Windows and Shield remote flow, standard manual ZIP install UI for this preview, and live installs from the respective third-party repositories were not exercised.

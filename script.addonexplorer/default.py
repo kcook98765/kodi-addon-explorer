@@ -16,6 +16,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
+from addon_origin import SOURCES, installed_origins, source
 from explorer_metadata import parse_metadata
 from inventory import CATEGORIES, LOCATIONS, ORDERS, STATES, browse, category, location
 from docs_reader import references, sections
@@ -30,12 +31,10 @@ DETAIL_TEXT_ID = 200
 DETAIL_LABEL_ID = 201
 BTN_SEARCH_ID = 300
 BTN_CLEAR_ID = 301
-BTN_DOCS_ID = 302
+BTN_SOURCE_ID = 302
 BTN_CLOSE_ID = 303
 BTN_PREVIOUS_ID = 304
 BTN_NEXT_ID = 305
-BTN_DEVELOPER_ID = 306
-BTN_RESOURCES_ID = 307
 BTN_FILTER_ID = 308
 FILTER_SUMMARY_ID = 202
 
@@ -150,8 +149,8 @@ def _manifest_info(row):
     return info
 
 
-def _developer_text(row):
-    info = _manifest_info(row)
+def _developer_text(row, info):
+    info = {**info, 'provider': info.get('provider') or clean(row.get('author'))}
     rows = []
     for key, label in (("provider", "Developer"), ("license", "License"), ("website", "Website"), ("forum", "Forum"), ("source", "Source"), ("email", "Email")):
         if info.get(key):
@@ -166,7 +165,7 @@ def _fetch_installed_addons():
     params = {
         'installed': True,
         'enabled': 'all',
-        'properties': ['name', 'version', 'enabled', 'summary', 'path'],
+        'properties': ['name', 'version', 'enabled', 'summary', 'description', 'path', 'author', 'broken', 'deprecated', 'disclaimer'],
     }
     try:
         raw = xbmc.executeJSONRPC(
@@ -189,21 +188,37 @@ def _fetch_installed_addons():
 
     system = translate('special://xbmc/addons')
     user = translate('special://home/addons')
+    try:
+        origins = installed_origins(translate('special://database/'), xbmc.getInfoLabel('System.BuildVersion'))
+    except (AttributeError, RuntimeError):
+        origins = {}
     rows = []
     for item in data:
         if not isinstance(item, dict):
             continue
         path = item.get('path')
         path = path if isinstance(path, str) else ''
+        addon_id = clean(item.get('addonid'))
+        place = location(translate(path), system, user)
+        origin = origins.get(addon_id)
+        installed_from = source(origin, place)
         rows.append({
-            'id': clean(item.get('addonid')),
+            'id': addon_id,
             'name': clean(item.get('name')),
             'version': clean(item.get('version')),
             'enabled': item.get('enabled'),
             'summary': clean(item.get('summary')),
+            'description': clean(item.get('description')),
+            'author': clean(item.get('author')),
+            'broken': ('Kodi marked this add-on broken.' if item.get('broken') is True
+                       else clean(item['broken']) if isinstance(item.get('broken'), str) else ''),
+            'deprecated': item.get('deprecated') is True,
+            'disclaimer': clean(item.get('disclaimer')),
             'path': path,
+            'source': installed_from,
+            'origin': clean(origin) if installed_from in ('official', 'third_party') else '',
             'category': category(item.get('type')),
-            'location': location(translate(path), system, user),
+            'location': place,
         })
     return browse(filter_rows(rows, ''))
 
@@ -336,6 +351,70 @@ def _resources(row, dialog):
         return path
 
 
+def _description(row):
+    return clean(row.get('description')) or clean(row.get('summary')) or 'No description available.'
+
+
+def _icon(row, info):
+    local = _installed_path(row)
+    return (resolve_image(local, info.get('icon')) or resolve_image(local, 'icon.png')
+            or str(Path(ADDON_PATH) / 'resources/skins/Default/media/no-icon.png'))
+
+
+def _details_text(row, info):
+    parts = [_description(row)]
+    if row.get('broken'):
+        parts.append('Known issue: ' + row['broken'])
+    if row.get('deprecated'):
+        parts.append('Kodi marks this add-on deprecated.')
+    if row.get('disclaimer'):
+        parts.append('Disclaimer: ' + row['disclaimer'])
+    parts.append(_developer_text(row, info))
+    return '\n\n'.join(parts)
+
+
+class AddonDetails(xbmcgui.WindowXMLDialog):
+    """Identity, provenance, description and declared developer details."""
+
+    def __init__(self, *args, **kwargs):
+        self._row = kwargs['row']
+        self._info = kwargs['info']
+        self.playback = None
+
+    def onInit(self):
+        row = self._row
+        state = row.get('enabled')
+        status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
+        self.getControl(410).setLabel(clean(row.get('name')) or row['id'])
+        self.getControl(411).setImage(_icon(row, self._info))
+        facts = [
+            'ID: ' + row['id'],
+            'Version: ' + (clean(row.get('version')) or 'Unknown'),
+            status + '  •  ' + CATEGORIES.get(row.get('category'), 'Unknown category'),
+            SOURCES.get(row.get('source'), SOURCES['unknown']),
+            LOCATIONS.get(row.get('location'), LOCATIONS['unknown']),
+        ]
+        if row.get('origin'):
+            facts.append('Repository: ' + row['origin'])
+        self.getControl(412).setText('\n'.join(facts))
+        self.getControl(413).setText(_details_text(row, self._info))
+        self.setFocusId(420)
+
+    def onClick(self, control_id):
+        if control_id == 420:
+            self.close()
+        elif control_id == 421:
+            _read_docs(self._row, xbmcgui.Dialog())
+        elif control_id == 422:
+            self.playback = _resources(self._row, xbmcgui.Dialog())
+            if self.playback:
+                self.close()
+
+    def onAction(self, action):
+        if action.getId() in (10, 92):
+            self.close()
+
+
 class Explorer(xbmcgui.WindowXML):
     """Full-screen addon list window; items are passed in via kwargs."""
 
@@ -348,6 +427,8 @@ class Explorer(xbmcgui.WindowXML):
         self._category = 'all'
         self._state = 'all'
         self._location = 'all'
+        self._source = 'all'
+        self._manifest_cache = {}
         self._order = 'az'
         self._view = browse(filter_rows(self._rows, self._query))
         self._pos = 0
@@ -355,9 +436,24 @@ class Explorer(xbmcgui.WindowXML):
 
     def _apply_browser_options(self):
         self._view = browse(filter_rows(self._rows, self._query), self._category,
-                            self._state, self._location, self._order)
+                            self._state, self._location, self._order, self._source)
         self._page = 0
-        self._refresh_list()
+        self._refresh_list(focus_rows=True)
+
+    def _info(self, row):
+        key = row['id']
+        if key not in self._manifest_cache:
+            self._manifest_cache[key] = _manifest_info(row)
+        return self._manifest_cache[key]
+
+    def _choose_source(self):
+        choices = {'all': 'All sources', **SOURCES}
+        keys = list(choices)
+        selected = xbmcgui.Dialog().select('Add-on source', list(choices.values()),
+                                           preselect=keys.index(self._source))
+        if 0 <= selected < len(keys):
+            self._source = keys[selected]
+            self._apply_browser_options()
 
     def _filters(self):
         dialog = xbmcgui.Dialog()
@@ -373,7 +469,7 @@ class Explorer(xbmcgui.WindowXML):
         if choice < 0:
             return
         if choice == len(groups):
-            self._category = self._state = self._location = 'all'
+            self._category = self._state = self._location = self._source = 'all'
             self._order = 'az'
         else:
             label, attr, options = groups[choice]
@@ -389,14 +485,14 @@ class Explorer(xbmcgui.WindowXML):
             setattr(self, attr, keys[new])
         self._apply_browser_options()
 
-    def _refresh_list(self):
+    def _refresh_list(self, focus_rows=False):
         self._pos = self._page * PAGE_SIZE
         for j in range(PAGE_SIZE):
             control = self.getControl(ROW_FIRST+j)
             ix = self._pos+j
             if ix < len(self._view):
                 row = self._view[ix]
-                label = row['name'] or row['id']
+                label = row.get("name") or row["id"]
                 if row.get('enabled') is False:
                     label += '  (disabled)'
                 control.setLabel(label)
@@ -410,90 +506,76 @@ class Explorer(xbmcgui.WindowXML):
             focus = self.getFocusId()
         except RuntimeError:
             focus = None
-        if focus not in links:
-            replacement = ROW_FIRST if self._view else BTN_FILTER_ID
-            if focus == BTN_PREVIOUS_ID and BTN_NEXT_ID in links:
-                replacement = BTN_NEXT_ID
-            elif focus == BTN_NEXT_ID and BTN_PREVIOUS_ID in links:
-                replacement = BTN_PREVIOUS_ID
-            self.setFocusId(replacement)
-        self._render_details()
+        if focus_rows or focus not in links:
+            self.setFocusId(ROW_FIRST if self._view else BTN_SOURCE_ID)
+        self._render_preview()
 
     def _update_navigation(self):
-        """Route arrow keys only to visible, actionable controls."""
-        visible_count = min(PAGE_SIZE, len(self._view) - self._page * PAGE_SIZE)
-        rows = list(range(ROW_FIRST, ROW_FIRST + visible_count))
-        selected = ROW_FIRST + self._pos % PAGE_SIZE if rows else BTN_FILTER_ID
-        search, clear, filters, docs = BTN_SEARCH_ID, BTN_CLEAR_ID, BTN_FILTER_ID, BTN_DOCS_ID
-        close, resources, developer = BTN_CLOSE_ID, BTN_RESOURCES_ID, BTN_DEVELOPER_ID
-        previous, next_page = BTN_PREVIOUS_ID, BTN_NEXT_ID
-        has_previous = self._page > 0
-        has_next = (self._page + 1) * PAGE_SIZE < len(self._view)
-        first_page_button = previous if has_previous else next_page if has_next else None
-        last_page_button = next_page if has_next else previous if has_previous else None
-
-        # Each tuple is (up, down, left, right). Self-links stop at an edge.
-        links = {
-            close: (close, selected, close, resources if rows else close),
-            search: (selected if rows else close, search, search, clear),
-            clear: (selected if rows else close, clear, search, filters),
-            filters: (selected if rows else close, filters, clear, docs if rows else filters),
-        }
-        if rows:
-            links.update({
-                docs: (selected, docs, filters, first_page_button or resources),
-                resources: (resources, first_page_button or resources, selected, developer),
-                developer: (developer, last_page_button or developer, resources, developer),
-            })
-            if has_previous:
-                links[previous] = (resources, previous, selected, next_page if has_next else previous)
-            if has_next:
-                links[next_page] = (developer, next_page, previous if has_previous else selected, next_page)
-            for i, row_id in enumerate(rows):
-                links[row_id] = (rows[i-1] if i else close,
-                                 rows[i+1] if i+1 < len(rows) else filters,
-                                 row_id, resources)
-
-        for button in (docs, resources, developer, previous, next_page):
-            self.getControl(button).setEnabled(button in links)
-        for control_id, neighbors in links.items():
-            self.getControl(control_id).setNavigation(
-                *(self.getControl(neighbor) for neighbor in neighbors))
+        count = min(PAGE_SIZE, len(self._view) - self._page * PAGE_SIZE)
+        rows = list(range(ROW_FIRST, ROW_FIRST + count))
+        toolbar = (BTN_SOURCE_ID, BTN_SEARCH_ID, BTN_CLEAR_ID, BTN_FILTER_ID)
+        pager = [item for item, show in (
+            (BTN_PREVIOUS_ID, self._page > 0),
+            (BTN_NEXT_ID, (self._page + 1) * PAGE_SIZE < len(self._view)),
+        ) if show]
+        links = {}
+        for i, cid in enumerate(toolbar):
+            links[cid] = (cid, rows[0] if rows else BTN_CLOSE_ID,
+                          toolbar[max(0, i-1)], toolbar[min(i+1, len(toolbar)-1)])
+        for i, cid in enumerate(rows):
+            links[cid] = (rows[i-1] if i else BTN_SOURCE_ID,
+                          rows[i+1] if i+1 < count else (pager[-1] if pager else BTN_CLOSE_ID),
+                          cid, cid)
+        bottom = pager + [BTN_CLOSE_ID]
+        for i, cid in enumerate(bottom):
+            links[cid] = (rows[-1] if rows else BTN_SOURCE_ID, cid,
+                          bottom[max(0, i-1)], bottom[min(i+1, len(bottom)-1)])
+        for button in (BTN_PREVIOUS_ID, BTN_NEXT_ID):
+            control = self.getControl(button)
+            control.setEnabled(button in links)
+            control.setVisible(button in links)
+        for cid, neighbors in links.items():
+            self.getControl(cid).setNavigation(*(self.getControl(n) for n in neighbors))
         return links
 
     def _selected(self):
         return self._view[self._pos] if 0 <= self._pos < len(self._view) else None
 
-    def _render_details(self):
-        name_box = self.getControl(DETAIL_TEXT_ID)
-        label_box = self.getControl(DETAIL_LABEL_ID)
+    def _render_preview(self):
         pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
-        filters = [labels[key] for key, labels in ((self._category, CATEGORIES),
+        filters = [labels[key] for key, labels in ((self._source, SOURCES), (self._category, CATEGORIES),
                    (self._state, STATES), (self._location, LOCATIONS)) if key != 'all']
-        summary = (' • '.join(filters) + '  |  ') if filters else ''
-        self.getControl(FILTER_SUMMARY_ID).setLabel(summary + 'Sort: ' + ORDERS[self._order])
-        label_box.setLabel(f'{len(self._view)} of {len(self._rows)} add-ons   |   Page {self._page+1}/{pages}' + (f'   |   Search: {self._query[:28]}' if self._query else ''))
+        summary = '  •  '.join(filters + ([f'Search: {self._query[:28]}'] if self._query else []))
+        self.getControl(FILTER_SUMMARY_ID).setLabel(summary or 'All sources  •  ' + ORDERS[self._order])
+        self.getControl(DETAIL_LABEL_ID).setLabel(
+            f'{len(self._view)} of {len(self._rows)} add-ons  |  Page {self._page+1}/{pages}')
         row = self._selected()
-        if not row:
-            name_box.setText('No matching add-ons. Clear search or reset filters to broaden the list.'
-                             if self._rows else 'No installed add-ons were returned by Kodi.')
-            return
-        title = clean(row.get('name')) or clean(row.get('id')) or 'Unknown'
-        state = row.get('enabled')
-        status = 'Enabled' if state is True else 'Disabled' if state is False else 'Unknown'
-        parts = [title, '', 'ID: ' + (clean(row.get('id')) or 'Unknown'), 'Version: ' + (clean(row.get('version')) or 'Unknown'),
-                 'Status: ' + status,
-                 'Category: ' + CATEGORIES.get(row.get('category'), 'Unknown'),
-                 'Location: ' + LOCATIONS.get(row.get('location'), 'Unknown'),
-                 '', clean(row.get('summary')) or 'No summary available.']
-        name_box.setText('\n'.join(parts))
+        self.getControl(203).setImage(_icon(row, self._info(row)) if row else '')
+        self.getControl(204).setLabel((row.get("name") or row["id"]) if row else 'No matches')
+        self.getControl(205).setLabel(SOURCES.get(row.get('source'), SOURCES['unknown']) if row else '')
+        self.getControl(DETAIL_TEXT_ID).setText(
+            _description(row) if row else ('Clear search or change filters to see more add-ons.'
+                                           if self._rows else 'Kodi did not return any installed add-ons.'))
 
     def onInit(self):
-        self._refresh_list()
+        self._refresh_list(focus_rows=True)
 
     def onClick(self, controlId):
         if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
-            self.onFocus(controlId)
+            position = self._page * PAGE_SIZE + controlId - ROW_FIRST
+            if position >= len(self._view):
+                return
+            self._pos = position
+            row = self._view[position]
+            details = AddonDetails('AddonDetails.xml', ADDON_PATH, 'Default', '720p',
+                                   row=row, info=self._info(row))
+            details.doModal()
+            if details.playback:
+                self.close()
+                xbmc.Player().play(details.playback)
+            else:
+                self.setFocusId(controlId)
+                self._render_preview()
         elif controlId == BTN_SEARCH_ID:
             keyboard = xbmc.Keyboard(self._query, 'Search add-ons')
             keyboard.doModal()
@@ -505,23 +587,13 @@ class Explorer(xbmcgui.WindowXML):
             self._apply_browser_options()
         elif controlId == BTN_FILTER_ID:
             self._filters()
-        elif controlId == BTN_DOCS_ID:
-            if self._selected():
-                _read_docs(self._selected(), xbmcgui.Dialog())
-        elif controlId == BTN_RESOURCES_ID:
-            playback = _resources(self._selected(), xbmcgui.Dialog())
-            if playback:
-                self.close()
-                xbmc.Player().play(playback)
-        elif controlId == BTN_DEVELOPER_ID:
-            row = self._selected()
-            if row:
-                xbmcgui.Dialog().textviewer('Developer info (declared metadata)', _developer_text(row))
+        elif controlId == BTN_SOURCE_ID:
+            self._choose_source()
         elif controlId in (BTN_PREVIOUS_ID, BTN_NEXT_ID):
             page = self._page + (1 if controlId == BTN_NEXT_ID else -1)
             if 0 <= page and page * PAGE_SIZE < len(self._view):
                 self._page = page
-                self._refresh_list()
+                self._refresh_list(focus_rows=True)
         elif controlId == BTN_CLOSE_ID:
             self.close()
 
@@ -530,8 +602,7 @@ class Explorer(xbmcgui.WindowXML):
             position = self._page * PAGE_SIZE + controlId - ROW_FIRST
             if position < len(self._view) and position != self._pos:
                 self._pos = position
-                self._update_navigation()
-                self._render_details()
+                self._render_preview()
 
     def onAction(self, action):
         if action.getId() in (10, 92):

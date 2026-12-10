@@ -2,13 +2,15 @@
 
 Browse the add-ons already installed in Kodi. Select a row to see its details. Explorer doesn't change other add-ons.
 
-## Search and filters
+## Browse and filter
 
-Search matches the name or ID. Filters narrows the inventory by category, enabled status, or install location, and lets you change the sort order. Clear removes only the search text. Reset filters and sort keeps the search text. Use Previous page and Next page for large inventories.
+Move Up or Down to preview an add-on’s image and description. Press OK to open its details, or Back to return to the same entry. The right-hand preview doesn’t take remote focus. Use Previous page and Next page below the list.
 
-## Docs and resources
+Source shows stock Kodi add-ons, installations from the official Kodi repository, installations from third-party repositories, or manual/unknown installs. Explorer reads Kodi’s recorded origin without changing it. Manual ZIPs, side-loaded folders and missing origin records aren’t assumed to be third-party. Search matches names and IDs. More filters offers category, enabled status, location and sort order; Clear search only removes the search term.
 
-Local docs opens a section menu for the selected add-on's packaged README or HELP, when one is present. Developer info shows declarations such as provider, website, forum, and dependencies. Resources can show local images, documentation links, or tutorials when the selected add-on includes compatible files or links.
+## Details and resources
+
+The details window shows the description, installation facts, developer links, license and dependencies when available. With long descriptions or dependency lists, move right from Resources to the scroll bar, then press Up or Down. Read local docs opens the packaged README or HELP. Resources contains screenshots, documentation links and tutorials where provided.
 
 ## Optional online lookup
 

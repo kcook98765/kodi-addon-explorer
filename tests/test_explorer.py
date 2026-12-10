@@ -18,11 +18,12 @@ class ExplorerTest(unittest.TestCase):
     def test_real_rpc_shape_and_disabled(self):
         calls=[]
         rows=[{"name":"Zeta","addonid":"x.zeta","enabled":True,"type":"xbmc.gui.skin"},
-              {"name":"Alpha","addonid":"x.alpha","enabled":False,"type":"xbmc.python.script"}]
+              {"name":"Alpha","addonid":"x.alpha","enabled":False,"type":"xbmc.python.script","broken":False}]
         api=self.load({"result":{"addons":rows}},calls)
         got=api["_fetch_installed_addons"]()
         self.assertEqual([r["id"] for r in got],["x.alpha","x.zeta"])
         self.assertIs(got[0]["enabled"],False)
+        self.assertEqual(got[0]["broken"],"")
         self.assertEqual([r["category"] for r in got], ["program", "skin"])
         self.assertNotIn("type", calls[0]["params"]["properties"])
         self.assertEqual(calls[0]["method"],"Addons.GetAddons")
@@ -36,7 +37,7 @@ class ExplorerTest(unittest.TestCase):
             {"id":"x.alpha", "name":"Alpha", "category":"program", "enabled":True},
             {"id":"x.beta", "name":"Beta", "category":"skin", "enabled":False},
         ])
-        window._refresh_list = lambda: None
+        window._refresh_list = lambda **kw: None
         window._query = 'beta'
         window._page = 2
         window.onClick(308)
@@ -52,73 +53,74 @@ class ExplorerTest(unittest.TestCase):
         self.assertEqual((window._category, window._query), ('all', 'beta'))
         self.assertEqual([row['id'] for row in window._view], ['x.beta'])
 
-    def test_empty_results_keep_a_reachable_filter_button(self):
-        api = self.load()
-        window = api["Explorer"](items=[])
-        seen = []
-        control = types.SimpleNamespace(setVisible=lambda _:None, setEnabled=lambda _:None,
-                                        setNavigation=lambda *_:None)
-        window.getControl = lambda _:control
-        window._render_details = lambda:None
-        window.setFocusId = seen.append
-        window.getFocusId = lambda:510
-        window._refresh_list()
-        self.assertEqual(seen, [308])
-        window.getFocusId = lambda:300
-        window._refresh_list()
-        self.assertEqual(seen, [308])
-
-    def test_directional_navigation_across_pages_and_back_to_selection(self):
+    def test_source_filter_combines_with_search(self):
         api = self.load()
         window = api["Explorer"](items=[
-            {"id": f"test.{i}", "name": f"Test {i}", "category": "program"}
-            for i in range(8)
+            {"id":"test.a", "name":"Sample A", "source":"stock"},
+            {"id":"test.b", "name":"Sample B", "source":"official"},
+            {"id":"test.c", "name":"Another", "source":"official"},
+            {"id":"test.d", "name":"Sample D", "source":"third_party"},
         ])
+        window._refresh_list = lambda **kw: None
+        window._query = "sample"
+        chosen = iter((2, -1, 3))
+        api["xbmcgui"].Dialog = lambda: types.SimpleNamespace(select=lambda *a, **k:next(chosen))
+        for expected in ("test.b", "test.b", "test.d"):
+            window.onClick(302)
+            self.assertEqual([r["id"] for r in window._view], [expected])
+
+    def test_directional_navigation_never_enters_preview_or_hidden_rows(self):
+        api = self.load()
+        window = api["Explorer"](items=[{"id": f"test.{i}"} for i in range(8)])
         class Control:
-            def setVisible(self, value):
-                self.visible = value
-
-            def setEnabled(self, value):
-                self.enabled = value
-
-            def setNavigation(self, *neighbors):
-                self.neighbors = tuple(control.id for control in neighbors)
-
-            def setLabel(self, _):
-                pass
-
-        controls = {i: Control() for i in (*range(300, 309), *range(510, 516))}
-        for control_id, control in controls.items():
-            control.id = control_id
+            def setVisible(self, value): self.visible = value
+            def setEnabled(self, value): self.enabled = value
+            def setNavigation(self, *neighbors): self.neighbors = tuple(c.id for c in neighbors)
+            def setLabel(self, value): pass
+        controls = {i: Control() for i in (*range(300, 306), 308, *range(510, 516))}
+        for cid, control in controls.items():
+            control.id = cid
         focus = [510]
         window.getControl = controls.__getitem__
         window.getFocusId = lambda: focus[-1]
         window.setFocusId = focus.append
-        window._render_details = lambda: None
-        window._refresh_list()
-        window.onFocus(513)
-        self.assertEqual(controls[513].neighbors[3], 307)
-        self.assertEqual(controls[307].neighbors, (307, 305, 513, 306))
-        self.assertEqual(controls[306].neighbors, (306, 305, 307, 306))
-        self.assertFalse(controls[304].enabled)
-        focus.append(305)
+        window._render_preview = lambda: None
+        window.onInit()
+        self.assertEqual(controls[510].neighbors, (302, 511, 510, 510))
+        self.assertEqual(controls[515].neighbors[1], 305)
         window.onClick(305)
-        self.assertEqual((window._page, window._pos, focus[-1]), (1, 6, 304))
-        self.assertTrue(controls[304].enabled)
+        self.assertEqual((window._page, window._pos, focus[-1]), (1, 6, 510))
         self.assertFalse(controls[305].enabled)
         self.assertFalse(controls[512].visible)
-        window.onFocus(511)
-        window.onFocus(512)
-        self.assertEqual(window._pos, 7)
-        self.assertEqual(controls[511].neighbors, (510, 308, 511, 307))
-        self.assertEqual(controls[307].neighbors[2], 511)
-        window.onClick(305)
-        self.assertEqual(window._page, 1)
+        self.assertEqual(controls[511].neighbors[1], 304)
         window._query = 'no matches'
         window._apply_browser_options()
-        self.assertEqual(focus[-1], 308)
-        self.assertTrue(all(not controls[i].enabled for i in (302, 304, 305, 306, 307)))
-        self.assertEqual(controls[308].neighbors, (303, 308, 301, 308))
+        self.assertEqual(focus[-1], 302)
+        self.assertEqual(controls[302].neighbors, (302, 303, 302, 300))
+
+    def test_ok_opens_details_for_exact_row_and_restores_focus(self):
+        api = self.load()
+        window = api["Explorer"](items=[{"id":"addon.a"},{"id":"addon.b"}])
+        calls = []
+        def details(*a, **kw):
+            calls.append((a[0], kw["row"]["id"]))
+            return types.SimpleNamespace(doModal=lambda: None, playback=None)
+        with patch.dict(window.onClick.__globals__, {"AddonDetails": details}):
+            window._info = lambda row: {}
+            window._render_preview = lambda: None
+            window.setFocusId = calls.append
+            window.onClick(511)
+            window.onClick(515)
+        self.assertEqual(calls, [("AddonDetails.xml","addon.b"), 511])
+
+    def test_details_put_main_information_and_support_together(self):
+        api = self.load()
+        body = api["_details_text"]({"description":"Full description", "author":"Example",
+                                     "deprecated":True, "disclaimer":"Example notice"},
+                                    {"license":"MIT", "dependencies":["xbmc.python (3.0)"]})
+        for value in ("Full description", "Example notice", "deprecated", "Developer: Example",
+                      "License: MIT", "xbmc.python (3.0)"):
+            self.assertIn(value, body)
 
     def test_search_cancel_keeps_query(self):
         api = self.load()
@@ -160,7 +162,10 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","308","300","301","302","303","304","305","306","307","510","511","512","513","514","515"})
+                         {"200","201","202","203","204","205","308","300","301","302","303","304","305","510","511","512","513","514","515"})
+        details=ET.parse(ROOT/"resources/skins/Default/720p/AddonDetails.xml").getroot()
+        self.assertEqual(details.findtext("defaultcontrol"),"420")
+        self.assertEqual(details.findtext(".//control[@id='413']/pagecontrol"), "423")
     def test_declared_metadata_only(self):
         api=self.load()
         xml=b"""<addon id="test.addon" provider-name="[B] A developer">

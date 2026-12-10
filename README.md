@@ -20,11 +20,24 @@ Already installed through the repository? Kodi offers 0.5.4 as an update. On a r
 
 Use the installable ZIP, not GitHub's generated source-code archive. Save it somewhere Kodi can read, then choose **Add-ons → Add-on browser → Install from zip file**. If Kodi asks you to turn on **Unknown sources**, enable it only if you trust the file and turn it off again afterward if you don't need it.
 
-![Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
+![Published 0.5.4: Add-on Explorer showing the Programs filter and installed add-on details](docs/media/explorer-053-programs.png)
 
 Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, operating systems, and skins haven't been verified for this release. You don't need Kodi Lab, an AI service, or an account to use the add-on.
 
-## What you can do
+## 0.5.5 development preview
+
+The 0.5.5 test ZIP is separate from the published 0.5.4 catalog release. This preview does not change how users get the current public release above.
+
+- Highlight an add-on to see its image and description without leaving the list. Press **OK** for a dedicated details screen with its description, version, status, category, installation source, developer links, license and declared dependencies. Long details scroll on the right. **Back** returns to the same add-on and page.
+- **Source** filters by **Stock Kodi**, **Official Kodi repository**, **Third-party repository**, or **Manual / unknown**. The source reflects Kodi’s own recorded installation source, not the add-on name, developer, or whether it’s listed on a website. A manual ZIP can be an official add-on, so Explorer does not label an unverified ZIP as third-party. If the origin record is unavailable, only the Kodi installation folder is used as a stock fallback.
+- **Search** finds names and IDs. **More filters** adds category, enabled status, install location and sort order. **Clear search** leaves filters in place. For longer lists, press Down past the last row to reach the page controls.
+- The details screen keeps **Read local docs** and **Resources** together. Packaged README/HELP, screenshots, documentation links and tutorials remain available where the add-on provides them.
+
+![0.5.5 preview: installed add-ons, with the selected icon and description on the right](docs/media/explorer-055-preview.png)
+
+![0.5.5 preview: detailed add-on overview, with installation facts and developer information](docs/media/explorer-055-details.png)
+
+## Published 0.5.4 controls
 
 - Search by name or add-on ID. Use **Filters** to narrow by category, enabled status, or install location, or change the sort order. **Clear** removes the search text without clearing your filters.
 - Read packaged README or HELP files by section. **Developer info** shows the website, forum, license, and other details when the selected add-on declares them. The install location doesn't tell you which repository supplied an add-on.
