@@ -4,7 +4,7 @@ Browse the add-ons already installed in Kodi. Select a row to see its details. E
 
 ## Browse and filter
 
-Move Up or Down to preview an add-on’s image and description. Press OK to open its details, or Back to return to the same entry. The right-hand preview doesn’t take remote focus. Use Previous page and Next page below the list.
+Move Up or Down to preview an add-on’s image and description. Press OK to open its details, or Back to return to the same entry. The right-hand preview doesn’t take remote focus. The list scrolls continuously. Press Left to reach the filters. Press Back from the list to exit.
 
 Source shows stock Kodi add-ons, installations from the official Kodi repository, installations from third-party repositories, or manual/unknown installs. Explorer reads Kodi’s recorded origin without changing it. Manual ZIPs, side-loaded folders and missing origin records aren’t assumed to be third-party. Search matches names and IDs. More filters offers category, enabled status, location and sort order; Clear search only removes the search term.
 

@@ -23,3 +23,10 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - Packaged runtime launched in network-isolated Kodi 21.3 Omega/Estuary on Linux. Verified stock filtering from Kodi’s own installed records and official and third-party filtering from explicit synthetic origin records. The manually installed Explorer remained in Manual / unknown.
 - Remote keys updated the image/description as focus moved, without entering the preview pane. OK opened the selected item’s detail window. Local docs and Resources opened from that window; Back restored the same item and page. Verified the second page from stock results and exit to Kodi Home.
 - 32 offline tests and release ZIP reproducibility checks passed. The Windows and Shield remote flow, standard manual ZIP install UI for this preview, and live installs from the respective third-party repositories were not exercised.
+
+## 0.5.6 scrolling preview
+
+- Tested the packaged add-on in isolated Kodi 21.3 Omega/Estuary with 32 entries. The browser shows nine rows and scrolls continuously to the last entry, without paging or wrapping at the bottom.
+- The preview followed the selected row while scrolling. OK opened details past the initial viewport; Back restored the same selection and scroll position. Left entered the filters; Down returned to the selected row.
+- An empty search left the toolbar usable; clearing it restored the list. Filtering to a single official-source fixture kept that result selected. Back exited to Kodi Home without a dedicated exit button.
+- 33 offline regression tests and reproducible ZIP verification passed. Shield was not exercised.

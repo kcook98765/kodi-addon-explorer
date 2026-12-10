@@ -41,6 +41,11 @@
       <textoffsetx>0</textoffsetx>
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onup>302</onup>
+      <onleft>302</onleft>
+      <onright>300</onright>
+      <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
+      <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">302</ondown>
     </control>
     <control type="button" id="300">
       <left>182</left>
@@ -54,6 +59,11 @@
       <textoffsetx>0</textoffsetx>
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onup>300</onup>
+      <onleft>302</onleft>
+      <onright>301</onright>
+      <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
+      <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">300</ondown>
     </control>
     <control type="button" id="301">
       <left>316</left>
@@ -67,6 +77,11 @@
       <textoffsetx>0</textoffsetx>
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onup>301</onup>
+      <onleft>300</onleft>
+      <onright>308</onright>
+      <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
+      <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">301</ondown>
     </control>
     <control type="button" id="308">
       <left>450</left>
@@ -80,6 +95,11 @@
       <textoffsetx>0</textoffsetx>
       <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
       <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
+      <onup>308</onup>
+      <onleft>301</onleft>
+      <onright>308</onright>
+      <ondown condition="Integer.IsGreater(Container(510).NumItems,0)">510</ondown>
+      <ondown condition="!Integer.IsGreater(Container(510).NumItems,0)">308</ondown>
     </control>
     <control type="label" id="202">
       <left>606</left>
@@ -96,7 +116,7 @@
       <left>48</left>
       <top>166</top>
       <width>528</width>
-      <height>438</height>
+      <height>504</height>
       <texture>explorer-solid.png</texture>
       <colordiffuse>FF121D2C</colordiffuse>
     </control>
@@ -104,7 +124,7 @@
       <left>603</left>
       <top>166</top>
       <width>629</width>
-      <height>438</height>
+      <height>504</height>
       <texture>explorer-solid.png</texture>
       <colordiffuse>FF121D2C</colordiffuse>
     </control>
@@ -119,83 +139,73 @@
       <align>left</align>
       <aligny>center</aligny>
     </control>
-    <control type="button" id="510">
+    <control type="list" id="510">
       <left>66</left>
-      <top>211</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
+      <top>210</top>
+      <width>475</width>
+      <height>450</height>
+      <orientation>vertical</orientation>
+      <onup>302</onup>
+      <ondown>noop</ondown>
+      <onleft>302</onleft>
+      <onright>noop</onright>
+      <scrolltime>110</scrolltime>
+      <pagecontrol>516</pagecontrol>
+      <itemlayout width="475" height="50">
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>475</width>
+          <height>45</height>
+          <texture>explorer-solid.png</texture>
+          <colordiffuse>FF1A2638</colordiffuse>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>0</top>
+          <width>446</width>
+          <height>45</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font20</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <aligny>center</aligny>
+        </control>
+      </itemlayout>
+      <focusedlayout width="475" height="50">
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>475</width>
+          <height>45</height>
+          <texture>explorer-solid.png</texture>
+          <colordiffuse>FF146D75</colordiffuse>
+        </control>
+        <control type="label">
+          <left>15</left>
+          <top>0</top>
+          <width>446</width>
+          <height>45</height>
+          <label>$INFO[ListItem.Label]</label>
+          <font>font20</font>
+          <textcolor>FFFFFFFF</textcolor>
+          <aligny>center</aligny>
+        </control>
+      </focusedlayout>
     </control>
-    <control type="button" id="511">
-      <left>66</left>
-      <top>273</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="512">
-      <left>66</left>
-      <top>335</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="513">
-      <left>66</left>
-      <top>397</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="514">
-      <left>66</left>
-      <top>459</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="515">
-      <left>66</left>
-      <top>521</top>
-      <width>492</width>
-      <height>54</height>
-      <label />
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>left</align>
-      <textoffsetx>15</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF1A2638">explorer-solid.png</texturenofocus>
+    <control type="scrollbar" id="516">
+      <left>550</left>
+      <top>210</top>
+      <width>9</width>
+      <height>445</height>
+      <orientation>vertical</orientation>
+      <showonepage>false</showonepage>
+      <onleft>510</onleft>
+      <onright>510</onright>
+      <onup>302</onup>
+      <ondown>516</ondown>
+      <texturesliderbg colordiffuse="FF263649">explorer-solid.png</texturesliderbg>
+      <texturesliderbar colordiffuse="FF5E7A89">explorer-solid.png</texturesliderbar>
+      <texturesliderbarfocus colordiffuse="FF3BE0D4">explorer-solid.png</texturesliderbarfocus>
     </control>
     <control type="image" id="203">
       <left>627</left>
@@ -230,56 +240,17 @@
       <left>627</left>
       <top>324</top>
       <width>580</width>
-      <height>246</height>
+      <height>305</height>
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
       <scrolltime>160</scrolltime>
     </control>
-    <control type="button" id="304">
-      <left>48</left>
-      <top>625</top>
-      <width>168</width>
-      <height>44</height>
-      <label>Previous page</label>
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>center</align>
-      <textoffsetx>0</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="305">
-      <left>224</left>
-      <top>625</top>
-      <width>168</width>
-      <height>44</height>
-      <label>Next page</label>
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>center</align>
-      <textoffsetx>0</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
-    </control>
-    <control type="button" id="303">
-      <left>408</left>
-      <top>625</top>
-      <width>168</width>
-      <height>44</height>
-      <label>Close</label>
-      <font>font20</font>
-      <textcolor>FFFFFFFF</textcolor>
-      <align>center</align>
-      <textoffsetx>0</textoffsetx>
-      <texturefocus colordiffuse="FF146D75">explorer-solid.png</texturefocus>
-      <texturenofocus colordiffuse="FF263649">explorer-solid.png</texturenofocus>
-    </control>
     <control type="label">
       <left>605</left>
-      <top>625</top>
+      <top>673</top>
       <width>627</width>
-      <height>44</height>
-      <label>OK: add-on details   •   Back: exit</label>
+      <height>26</height>
+      <label>Left: filters   •   OK: details   •   Back: exit</label>
       <font>font18</font>
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>

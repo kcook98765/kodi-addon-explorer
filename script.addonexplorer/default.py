@@ -25,16 +25,12 @@ from public_targets import github_repo
 from remote_readme import ReadmeError, readme_at_version
 from tutorials import tutorial_target
 
-ROW_FIRST = 510
-PAGE_SIZE = 6
+LIST_ID = 510
 DETAIL_TEXT_ID = 200
 DETAIL_LABEL_ID = 201
 BTN_SEARCH_ID = 300
 BTN_CLEAR_ID = 301
 BTN_SOURCE_ID = 302
-BTN_CLOSE_ID = 303
-BTN_PREVIOUS_ID = 304
-BTN_NEXT_ID = 305
 BTN_FILTER_ID = 308
 FILTER_SUMMARY_ID = 202
 
@@ -431,14 +427,12 @@ class Explorer(xbmcgui.WindowXML):
         self._manifest_cache = {}
         self._order = 'az'
         self._view = browse(filter_rows(self._rows, self._query))
-        self._pos = 0
-        self._page = 0
+        self._pos = -1
 
     def _apply_browser_options(self):
         self._view = browse(filter_rows(self._rows, self._query), self._category,
                             self._state, self._location, self._order, self._source)
-        self._page = 0
-        self._refresh_list(focus_rows=True)
+        self._refresh_list()
 
     def _info(self, row):
         key = row['id']
@@ -485,70 +479,45 @@ class Explorer(xbmcgui.WindowXML):
             setattr(self, attr, keys[new])
         self._apply_browser_options()
 
-    def _refresh_list(self, focus_rows=False):
-        self._pos = self._page * PAGE_SIZE
-        for j in range(PAGE_SIZE):
-            control = self.getControl(ROW_FIRST+j)
-            ix = self._pos+j
-            if ix < len(self._view):
-                row = self._view[ix]
-                label = row.get("name") or row["id"]
+    def _refresh_list(self):
+        listing = self.getControl(LIST_ID)
+        listing.reset()
+        listing.setVisible(bool(self._view))
+        self._pos = -1
+        if self._view:
+            items = []
+            for row in self._view:
+                name = row.get('name') or row['id']
                 if row.get('enabled') is False:
-                    label += '  (disabled)'
-                control.setLabel(label)
-                control.setEnabled(True)
-                control.setVisible(True)
-            else:
-                control.setVisible(False)
-                control.setEnabled(False)
-        links = self._update_navigation()
-        try:
-            focus = self.getFocusId()
-        except RuntimeError:
-            focus = None
-        if focus_rows or focus not in links:
-            self.setFocusId(ROW_FIRST if self._view else BTN_SOURCE_ID)
-        self._render_preview()
+                    name += '  (disabled)'
+                items.append(xbmcgui.ListItem(label=name, offscreen=True))
+            listing.addItems(items)
+            listing.selectItem(0)
+            self.setFocusId(LIST_ID)
+        else:
+            self.setFocusId(BTN_SOURCE_ID)
+        self._sync_selection(force=True)
 
-    def _update_navigation(self):
-        count = min(PAGE_SIZE, len(self._view) - self._page * PAGE_SIZE)
-        rows = list(range(ROW_FIRST, ROW_FIRST + count))
-        toolbar = (BTN_SOURCE_ID, BTN_SEARCH_ID, BTN_CLEAR_ID, BTN_FILTER_ID)
-        pager = [item for item, show in (
-            (BTN_PREVIOUS_ID, self._page > 0),
-            (BTN_NEXT_ID, (self._page + 1) * PAGE_SIZE < len(self._view)),
-        ) if show]
-        links = {}
-        for i, cid in enumerate(toolbar):
-            links[cid] = (cid, rows[0] if rows else BTN_CLOSE_ID,
-                          toolbar[max(0, i-1)], toolbar[min(i+1, len(toolbar)-1)])
-        for i, cid in enumerate(rows):
-            links[cid] = (rows[i-1] if i else BTN_SOURCE_ID,
-                          rows[i+1] if i+1 < count else (pager[-1] if pager else BTN_CLOSE_ID),
-                          cid, cid)
-        bottom = pager + [BTN_CLOSE_ID]
-        for i, cid in enumerate(bottom):
-            links[cid] = (rows[-1] if rows else BTN_SOURCE_ID, cid,
-                          bottom[max(0, i-1)], bottom[min(i+1, len(bottom)-1)])
-        for button in (BTN_PREVIOUS_ID, BTN_NEXT_ID):
-            control = self.getControl(button)
-            control.setEnabled(button in links)
-            control.setVisible(button in links)
-        for cid, neighbors in links.items():
-            self.getControl(cid).setNavigation(*(self.getControl(n) for n in neighbors))
-        return links
+    def _sync_selection(self, force=False):
+        # Kodi handles the cursor and scroll offset; only refresh the preview
+        # when the native selection changes, including rapid remote repeats.
+        position = self.getControl(LIST_ID).getSelectedPosition() if self._view else -1
+        if force or position != self._pos:
+            self._pos = position
+            self._render_preview()
 
     def _selected(self):
         return self._view[self._pos] if 0 <= self._pos < len(self._view) else None
 
     def _render_preview(self):
-        pages = max(1, (len(self._view)+PAGE_SIZE-1)//PAGE_SIZE)
         filters = [labels[key] for key, labels in ((self._source, SOURCES), (self._category, CATEGORIES),
                    (self._state, STATES), (self._location, LOCATIONS)) if key != 'all']
         summary = '  •  '.join(filters + ([f'Search: {self._query[:28]}'] if self._query else []))
         self.getControl(FILTER_SUMMARY_ID).setLabel(summary or 'All sources  •  ' + ORDERS[self._order])
-        self.getControl(DETAIL_LABEL_ID).setLabel(
-            f'{len(self._view)} of {len(self._rows)} add-ons  |  Page {self._page+1}/{pages}')
+        count = f'{len(self._view)} of {len(self._rows)} add-ons'
+        if 0 <= self._pos < len(self._view):
+            count += f'   •   {self._pos+1} / {len(self._view)}'
+        self.getControl(DETAIL_LABEL_ID).setLabel(count)
         row = self._selected()
         self.getControl(203).setImage(_icon(row, self._info(row)) if row else '')
         self.getControl(204).setLabel((row.get("name") or row["id"]) if row else 'No matches')
@@ -558,15 +527,14 @@ class Explorer(xbmcgui.WindowXML):
                                            if self._rows else 'Kodi did not return any installed add-ons.'))
 
     def onInit(self):
-        self._refresh_list(focus_rows=True)
+        self._refresh_list()
 
     def onClick(self, controlId):
-        if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
-            position = self._page * PAGE_SIZE + controlId - ROW_FIRST
-            if position >= len(self._view):
+        if controlId == LIST_ID:
+            self._sync_selection()
+            row = self._selected()
+            if row is None:
                 return
-            self._pos = position
-            row = self._view[position]
             details = AddonDetails('AddonDetails.xml', ADDON_PATH, 'Default', '720p',
                                    row=row, info=self._info(row))
             details.doModal()
@@ -574,8 +542,8 @@ class Explorer(xbmcgui.WindowXML):
                 self.close()
                 xbmc.Player().play(details.playback)
             else:
-                self.setFocusId(controlId)
-                self._render_preview()
+                self.setFocusId(LIST_ID)
+                self._sync_selection()
         elif controlId == BTN_SEARCH_ID:
             keyboard = xbmc.Keyboard(self._query, 'Search add-ons')
             keyboard.doModal()
@@ -589,24 +557,15 @@ class Explorer(xbmcgui.WindowXML):
             self._filters()
         elif controlId == BTN_SOURCE_ID:
             self._choose_source()
-        elif controlId in (BTN_PREVIOUS_ID, BTN_NEXT_ID):
-            page = self._page + (1 if controlId == BTN_NEXT_ID else -1)
-            if 0 <= page and page * PAGE_SIZE < len(self._view):
-                self._page = page
-                self._refresh_list(focus_rows=True)
-        elif controlId == BTN_CLOSE_ID:
-            self.close()
-
     def onFocus(self, controlId):
-        if ROW_FIRST <= controlId < ROW_FIRST+PAGE_SIZE:
-            position = self._page * PAGE_SIZE + controlId - ROW_FIRST
-            if position < len(self._view) and position != self._pos:
-                self._pos = position
-                self._render_preview()
+        if controlId == LIST_ID:
+            self._sync_selection()
 
     def onAction(self, action):
         if action.getId() in (10, 92):
             self.close()
+        else:
+            self._sync_selection()
 
 
 def main():
