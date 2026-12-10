@@ -24,18 +24,19 @@ Use the installable ZIP, not GitHub's generated source-code archive. Save it som
 
 Tested on **Kodi 21.3 Omega on Linux, with Estuary**. Other Kodi versions, operating systems, and skins haven't been verified for this release. You don't need Kodi Lab, an AI service, or an account to use the add-on.
 
-## 0.5.6 development preview
+## 0.5.7 development preview
 
-The 0.5.6 test ZIP is separate from the published 0.5.4 catalog release. This preview does not change how users get the current public release above.
+The 0.5.7 test ZIP is separate from the published 0.5.4 catalog release. This preview does not change how users get the current public release above.
 
 - Highlight an add-on to see its image and description without leaving the list. Press **OK** for a dedicated details screen with its description, version, status, category, installation source, developer links, license and declared dependencies. Long details scroll on the right. **Back** returns to the same add-on and scroll position.
+- The right pane shows Enabled or Disabled, its direct dependencies, and which installed add-ons declare it as a dependency. Optional relationships are labeled. The preview shows a short list; press OK for the full lists.
 - **Source** filters by **Stock Kodi**, **Official Kodi repository**, **Third-party repository**, or **Manual / unknown**. The source reflects Kodi’s own recorded installation source, not the add-on name, developer, or whether it’s listed on a website. A manual ZIP can be an official add-on, so Explorer does not label an unverified ZIP as third-party. If the origin record is unavailable, only the Kodi installation folder is used as a stock fallback.
 - **Search** finds names and IDs. **More filters** adds category, enabled status, install location and sort order. **Clear search** leaves filters in place. Scroll continuously with Up and Down. Press Left to reach the filters from anywhere in the list, or Back to exit.
 - The details screen keeps **Read local docs** and **Resources** together. Packaged README/HELP, screenshots, documentation links and tutorials remain available where the add-on provides them.
 
-![0.5.6 preview: installed add-ons, with the selected icon and description on the right](docs/media/explorer-056-preview.png)
+![0.5.7 preview: installed add-ons, with the selected icon and description on the right](docs/media/explorer-057-preview.png)
 
-![0.5.6 preview: detailed add-on overview, with installation facts and developer information](docs/media/explorer-056-details.png)
+![0.5.7 preview: detailed add-on overview, with installation facts and developer information](docs/media/explorer-057-details.png)
 
 ## Published 0.5.4 controls
 

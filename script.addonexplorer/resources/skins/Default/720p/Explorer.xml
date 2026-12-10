@@ -238,9 +238,9 @@
     </control>
     <control type="textbox" id="200">
       <left>627</left>
-      <top>324</top>
+      <top>309</top>
       <width>580</width>
-      <height>305</height>
+      <height>122</height>
       <font>font20</font>
       <textcolor>FFF1F5F9</textcolor>
       <scrolltime>160</scrolltime>
@@ -255,6 +255,42 @@
       <textcolor>FFAFC0CC</textcolor>
       <align>left</align>
       <aligny>center</aligny>
+    </control>
+    <control type="label" id="206">
+      <left>627</left>
+      <top>438</top>
+      <width>583</width>
+      <height>28</height>
+      <font>font18</font>
+      <textcolor>FF9FD8DA</textcolor>
+      <label>DEPENDENCIES</label>
+      <aligny>center</aligny>
+    </control>
+    <control type="textbox" id="207">
+      <left>627</left>
+      <top>470</top>
+      <width>583</width>
+      <height>57</height>
+      <font>font18</font>
+      <textcolor>FFF1F5F9</textcolor>
+    </control>
+    <control type="label" id="208">
+      <left>627</left>
+      <top>540</top>
+      <width>583</width>
+      <height>28</height>
+      <font>font18</font>
+      <textcolor>FF9FD8DA</textcolor>
+      <label>USED BY INSTALLED ADD-ONS</label>
+      <aligny>center</aligny>
+    </control>
+    <control type="textbox" id="209">
+      <left>627</left>
+      <top>572</top>
+      <width>583</width>
+      <height>57</height>
+      <font>font18</font>
+      <textcolor>FFF1F5F9</textcolor>
     </control>
   </controls>
 </window>

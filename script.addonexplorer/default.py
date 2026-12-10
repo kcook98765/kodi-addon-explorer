@@ -156,12 +156,69 @@ def _developer_text(row, info):
     return '\n'.join(rows).strip() or "No declared developer information was found."
 
 
+def _dependencies(raw):
+    """Normalize Kodi's declared direct imports. None means not reported."""
+    if not isinstance(raw, list):
+        return None
+    entries = {}
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        ident = clean(item.get('addonid'))
+        if ident:
+            optional = item.get('optional') is True
+            entry = (ident, clean(item.get('version')), optional)
+            if ident not in entries or (entries[ident][2] and not optional):
+                entries[ident] = entry
+    return sorted(entries.values(), key=lambda entry: (entry[2], entry[0].casefold(), entry[0]))
+
+
+def _dependency_index(rows):
+    """Index reverse relationships across the unfiltered inventory."""
+    names = {row['id']: row.get('name') or row['id'] for row in rows}
+    reverse = {}
+    complete = True
+    for row in rows:
+        imports = row.get('dependencies')
+        if imports is None:
+            complete = False
+            continue
+        for ident, _, optional in imports:
+            reverse.setdefault(ident, []).append((row['id'], optional))
+    for entries in reverse.values():
+        entries.sort(key=lambda entry: (entry[1], names[entry[0]].casefold(), entry[0]))
+    return names, reverse, complete
+
+
+def _dependency_text(row, names, used_by, complete, *, preview=False):
+    imports = row.get('dependencies')
+
+    def label(ident, optional, version=''):
+        name = names.get(ident, ident)
+        if preview:
+            return (name if len(name) <= 40 else name[:39] + '…') + (' (optional)' if optional else '')
+        entry = name if name == ident else f'{name} [{ident}]'
+        return entry + (f' · Declared version {version}' if version else '') + (' (optional)' if optional else '')
+
+    declared = [label(ident, optional, version) for ident, version, optional in imports or ()]
+    dependents = [label(ident, optional) for ident, optional in used_by]
+    if preview:
+        def lines(entries, empty):
+            if len(entries) <= 2:
+                return '\n'.join(entries) if entries else empty
+            return entries[0] + f'\n+{len(entries)-1} more in Details'
+        return (lines(declared, 'Not reported by Kodi' if imports is None else 'None declared'),
+                lines(dependents, 'None found' if complete else 'Not fully known'))
+    return ('\n'.join(declared) if declared else ('Not reported by Kodi' if imports is None else 'None declared'),
+            ('\n'.join(dependents) or 'None found') + ('' if complete else '\nKodi did not report dependencies for every installed add-on.'))
+
+
 def _fetch_installed_addons():
     """Return installed addons via Addons.GetAddons JSON-RPC; no network."""
     params = {
         'installed': True,
         'enabled': 'all',
-        'properties': ['name', 'version', 'enabled', 'summary', 'description', 'path', 'author', 'broken', 'deprecated', 'disclaimer'],
+        'properties': ['name', 'version', 'enabled', 'summary', 'description', 'path', 'author', 'broken', 'deprecated', 'disclaimer', 'dependencies'],
     }
     try:
         raw = xbmc.executeJSONRPC(
@@ -203,6 +260,7 @@ def _fetch_installed_addons():
             'name': clean(item.get('name')),
             'version': clean(item.get('version')),
             'enabled': item.get('enabled'),
+            'dependencies': _dependencies(item.get('dependencies')),
             'summary': clean(item.get('summary')),
             'description': clean(item.get('description')),
             'author': clean(item.get('author')),
@@ -357,7 +415,7 @@ def _icon(row, info):
             or str(Path(ADDON_PATH) / 'resources/skins/Default/media/no-icon.png'))
 
 
-def _details_text(row, info):
+def _details_text(row, info, dependency_text=None):
     parts = [_description(row)]
     if row.get('broken'):
         parts.append('Known issue: ' + row['broken'])
@@ -365,6 +423,11 @@ def _details_text(row, info):
         parts.append('Kodi marks this add-on deprecated.')
     if row.get('disclaimer'):
         parts.append('Disclaimer: ' + row['disclaimer'])
+    if dependency_text is not None:
+        declared, dependents = dependency_text
+        parts.extend(['Dependencies\n' + declared, 'Used by installed add-ons\n' + dependents])
+        if row.get('dependencies') is not None:
+            info = {**info, 'dependencies': []}  # Already shown above.
     parts.append(_developer_text(row, info))
     return '\n\n'.join(parts)
 
@@ -375,6 +438,7 @@ class AddonDetails(xbmcgui.WindowXMLDialog):
     def __init__(self, *args, **kwargs):
         self._row = kwargs['row']
         self._info = kwargs['info']
+        self._dependency_text = kwargs.get('dependency_text')
         self.playback = None
 
     def onInit(self):
@@ -393,7 +457,7 @@ class AddonDetails(xbmcgui.WindowXMLDialog):
         if row.get('origin'):
             facts.append('Repository: ' + row['origin'])
         self.getControl(412).setText('\n'.join(facts))
-        self.getControl(413).setText(_details_text(row, self._info))
+        self.getControl(413).setText(_details_text(row, self._info, self._dependency_text))
         self.setFocusId(420)
 
     def onClick(self, control_id):
@@ -419,6 +483,7 @@ class Explorer(xbmcgui.WindowXML):
         if not isinstance(rows, list):
             rows = []
         self._rows = [r for r in rows if isinstance(r, dict)]
+        self._names, self._reverse, self._deps_complete = _dependency_index(self._rows)
         self._query = ''
         self._category = 'all'
         self._state = 'all'
@@ -521,10 +586,22 @@ class Explorer(xbmcgui.WindowXML):
         row = self._selected()
         self.getControl(203).setImage(_icon(row, self._info(row)) if row else '')
         self.getControl(204).setLabel((row.get("name") or row["id"]) if row else 'No matches')
-        self.getControl(205).setLabel(SOURCES.get(row.get('source'), SOURCES['unknown']) if row else '')
+        state = row.get('enabled') if row else None
+        status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
+        source_label = SOURCES.get(row.get('source'), SOURCES['unknown']) if row else ''
+        self.getControl(205).setLabel(f'{status}  •  {source_label}' if row else '')
+        declared, used_by = self._relationships(row, preview=True) if row else ('', '')
+        for heading, body, title, content in ((206, 207, 'DEPENDENCIES', declared),
+                                              (208, 209, 'USED BY INSTALLED ADD-ONS', used_by)):
+            self.getControl(heading).setVisible(row is not None)
+            self.getControl(body).setText(content)
         self.getControl(DETAIL_TEXT_ID).setText(
             _description(row) if row else ('Clear search or change filters to see more add-ons.'
                                            if self._rows else 'Kodi did not return any installed add-ons.'))
+
+    def _relationships(self, row, *, preview=False):
+        return _dependency_text(row, self._names, self._reverse.get(row['id'], ()),
+                                self._deps_complete, preview=preview)
 
     def onInit(self):
         self._refresh_list()
@@ -536,7 +613,8 @@ class Explorer(xbmcgui.WindowXML):
             if row is None:
                 return
             details = AddonDetails('AddonDetails.xml', ADDON_PATH, 'Default', '720p',
-                                   row=row, info=self._info(row))
+                                   row=row, info=self._info(row),
+                                   dependency_text=self._relationships(row))
             details.doModal()
             if details.playback:
                 self.close()
@@ -557,6 +635,7 @@ class Explorer(xbmcgui.WindowXML):
             self._filters()
         elif controlId == BTN_SOURCE_ID:
             self._choose_source()
+
     def onFocus(self, controlId):
         if controlId == LIST_ID:
             self._sync_selection()

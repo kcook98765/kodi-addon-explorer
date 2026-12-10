@@ -30,3 +30,9 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - The preview followed the selected row while scrolling. OK opened details past the initial viewport; Back restored the same selection and scroll position. Left entered the filters; Down returned to the selected row.
 - An empty search left the toolbar usable; clearing it restored the list. Filtering to a single official-source fixture kept that result selected. Back exited to Kodi Home without a dedicated exit button.
 - 33 offline regression tests and reproducible ZIP verification passed. Shield was not exercised.
+
+## 0.5.7 dependency preview
+
+- Verified in disposable Kodi 21.3 Omega with synthetic manifests. Screenshots show enabled and disabled states, a required and optional dependency, and an installed dependent. The dependent remained visible after it was disabled and excluded by the Source filter.
+- Details shows direct imports and direct dependents with their IDs when a friendly name differs. These are declarations from Kodi’s installed inventory, not evidence of runtime use.
+- All 36 offline tests and package checks passed.

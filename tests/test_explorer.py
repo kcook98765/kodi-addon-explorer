@@ -125,6 +125,46 @@ class ExplorerTest(unittest.TestCase):
                       "License: MIT", "xbmc.python (3.0)"):
             self.assertIn(value, body)
 
+    def test_dependency_api_normalizes_optional_and_deduplicates(self):
+        api = self.load({"result":{"addons":[
+            {"addonid":"plugin.app", "dependencies":[
+                {"addonid":"module.a", "optional":True},
+                {"addonid":"module.a", "version":"1.2.0", "optional":False},
+                {"addonid":"module.b", "optional":True}, {}, "junk"
+            ]},
+            {"addonid":"module.a", "dependencies":[]},
+            {"addonid":"module.b"}
+        ]}})
+        records = {r["id"]:r for r in api["_fetch_installed_addons"]()}
+        self.assertEqual(records["plugin.app"]["dependencies"],
+                         [("module.a", "1.2.0", False), ("module.b", "", True)])
+        self.assertEqual(records["module.a"]["dependencies"], [])
+        self.assertIsNone(records["module.b"]["dependencies"])
+
+    def test_reverse_dependencies_include_hidden_and_disabled_rows(self):
+        window = self.load()["Explorer"](items=[
+            {"id":"module.base", "name":"Base", "dependencies":[]},
+            {"id":"plugin.hidden", "name":"Hidden User", "enabled":False,
+             "dependencies":[("module.base", "1.0", True)]},
+            {"id":"plugin.shown", "name":"Visible User", "enabled":True,
+             "dependencies":[("module.base", "1.0", False)]},
+        ])
+        window._view = [window._view[0]]
+        required, used = window._relationships(window._view[0], preview=True)
+        self.assertEqual(required, "None declared")
+        self.assertEqual(used, "Visible User\nHidden User (optional)")
+
+    def test_preview_bounds_relationships_and_reports_missing_data(self):
+        api = self.load()
+        row = {"dependencies":[(x, "", False) for x in ("mod.a", "mod.b", "mod.c")]}
+        full, used = api["_dependency_text"](row, {}, (), False)
+        self.assertIn("mod.c", full)
+        self.assertIn("did not report", used)
+        self.assertEqual(api["_dependency_text"](row, {}, (), False, preview=True),
+                         ("mod.a\n+2 more in Details", "Not fully known"))
+        self.assertEqual(api["_dependency_text"]({}, {}, (), False, preview=True)[0],
+                         "Not reported by Kodi")
+
     def test_search_cancel_keeps_query(self):
         api = self.load()
         api["xbmc"].Keyboard = lambda *a: types.SimpleNamespace(doModal=lambda:None, isConfirmed=lambda:False)
@@ -165,7 +205,7 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","203","204","205","308","300","301","302","510","516"})
+                         {"200","201","202","203","204","205","206","207","208","209","308","300","301","302","510","516"})
         listing=root.find(".//control[@id='510']")
         self.assertEqual(listing.get("type"),"list")
         self.assertEqual(listing.findtext("onleft"),"302")
