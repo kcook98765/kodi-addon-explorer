@@ -36,3 +36,9 @@ Source: the owner's Add-on Explorer project. This add-on complements, rather tha
 - Verified in disposable Kodi 21.3 Omega with synthetic manifests. Screenshots show enabled and disabled states, a required and optional dependency, and an installed dependent. The dependent remained visible after it was disabled and excluded by the Source filter.
 - Details shows direct imports and direct dependents with their IDs when a friendly name differs. These are declarations from Kodi’s installed inventory, not evidence of runtime use.
 - All 36 offline tests and package checks passed.
+
+## 0.5.8 inline screenshot preview
+
+- Tested the packaged preview offline in Kodi 21.3. Moving onto Add-on Explorer displayed its first packaged screenshot and the compact description; moving to an add-on without screenshots restored the full-width description and removed the image. OK and Back preserved the selection and preview.
+- The screenshot reader prefers valid local manifest assets and falls back to supported local README image references. Tests cover skipping online or escaping paths, avoiding a README read when unnecessary, and deduplicating gallery images.
+- 38 offline tests passed and the ZIP matched the tested package.

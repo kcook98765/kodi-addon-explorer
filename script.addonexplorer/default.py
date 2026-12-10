@@ -353,6 +353,31 @@ def _youtube_ready():
         return False
 
 
+def _local_screenshots(local, info, *, limit=12, refs=None):
+    """Resolve packaged screenshots before images referenced by the local README."""
+    if not local:
+        return []
+    seen = set()
+    found = []
+
+    def collect(candidates):
+        for label, ref in candidates:
+            resolved = resolve_image(local, ref)
+            if resolved and resolved not in seen:
+                found.append((clean(label) or 'Screenshot', resolved))
+                seen.add(resolved)
+                if len(found) >= limit:
+                    break
+
+    collect(('Screenshot', path) for path in info.get('screenshots', ())[:12])
+    if len(found) < limit:
+        if refs is None:
+            doc, _ = read_local_doc(local, raw=True)
+            refs = references(doc or '')
+        collect((label, path) for kind, label, path in refs[:32] if kind == 'image')
+    return found
+
+
 def _resources(row, dialog):
     if not row:
         return
@@ -366,15 +391,7 @@ def _resources(row, dialog):
     doc, _ = read_local_doc(local, raw=True)
     refs = references(doc or '')
     if choice == 0:
-        seen = set()
-        previews = []
-        declared = [('Screenshot', p) for p in _manifest_info(row).get('screenshots', [])]
-        declared += [(label, p) for kind, label, p in refs if kind == 'image']
-        for label, ref in declared[:32]:
-            resolved = resolve_image(local, ref)
-            if resolved and resolved not in seen and len(previews) < 12:
-                previews.append((clean(label), resolved))
-                seen.add(resolved)
+        previews = _local_screenshots(local, _manifest_info(row), refs=refs)
         if not previews:
             dialog.textviewer('Local screenshots', 'No supported local PNG or JPEG screenshots were found.')
             return
@@ -490,6 +507,7 @@ class Explorer(xbmcgui.WindowXML):
         self._location = 'all'
         self._source = 'all'
         self._manifest_cache = {}
+        self._screenshot_cache = {}
         self._order = 'az'
         self._view = browse(filter_rows(self._rows, self._query))
         self._pos = -1
@@ -504,6 +522,13 @@ class Explorer(xbmcgui.WindowXML):
         if key not in self._manifest_cache:
             self._manifest_cache[key] = _manifest_info(row)
         return self._manifest_cache[key]
+
+    def _preview_screenshot(self, row, info):
+        key = row['id']
+        if key not in self._screenshot_cache:
+            hits = _local_screenshots(_installed_path(row), info, limit=1)
+            self._screenshot_cache[key] = hits[0][1] if hits else ''
+        return self._screenshot_cache[key]
 
     def _choose_source(self):
         choices = {'all': 'All sources', **SOURCES}
@@ -584,20 +609,31 @@ class Explorer(xbmcgui.WindowXML):
             count += f'   •   {self._pos+1} / {len(self._view)}'
         self.getControl(DETAIL_LABEL_ID).setLabel(count)
         row = self._selected()
-        self.getControl(203).setImage(_icon(row, self._info(row)) if row else '')
+        info = self._info(row) if row else {}
+        self.getControl(203).setImage(_icon(row, info) if row else '')
+        screenshot = self._preview_screenshot(row, info) if row else ''
+        self.getControl(210).setImage(screenshot)
+        self.getControl(210).setVisible(bool(screenshot))
+        self.getControl(211).setVisible(bool(screenshot))
         self.getControl(204).setLabel((row.get("name") or row["id"]) if row else 'No matches')
         state = row.get('enabled') if row else None
         status = 'Enabled' if state is True else 'Disabled' if state is False else 'Status unknown'
         source_label = SOURCES.get(row.get('source'), SOURCES['unknown']) if row else ''
         self.getControl(205).setLabel(f'{status}  •  {source_label}' if row else '')
         declared, used_by = self._relationships(row, preview=True) if row else ('', '')
-        for heading, body, title, content in ((206, 207, 'DEPENDENCIES', declared),
-                                              (208, 209, 'USED BY INSTALLED ADD-ONS', used_by)):
+        for heading, body, content in ((206, 207, declared), (208, 209, used_by)):
             self.getControl(heading).setVisible(row is not None)
             self.getControl(body).setText(content)
-        self.getControl(DETAIL_TEXT_ID).setText(
-            _description(row) if row else ('Clear search or change filters to see more add-ons.'
-                                           if self._rows else 'Kodi did not return any installed add-ons.'))
+        description = (_description(row) if row else
+                       ('Clear search or change filters to see more add-ons.'
+                        if self._rows else 'Kodi did not return any installed add-ons.'))
+        full, compact = self.getControl(DETAIL_TEXT_ID), self.getControl(212)
+        full.setVisible(not screenshot)
+        compact.setVisible(bool(screenshot))
+        if screenshot:
+            compact.setText(clean(row.get('summary')) or description)
+        else:
+            full.setText(description)
 
     def _relationships(self, row, *, preview=False):
         return _dependency_text(row, self._names, self._reverse.get(row['id'], ()),

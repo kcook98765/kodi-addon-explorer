@@ -205,7 +205,7 @@ class ExplorerTest(unittest.TestCase):
         root=ET.parse(ROOT/"resources/skins/Default/720p/Explorer.xml").getroot()
         self.assertEqual(root.findtext("defaultcontrol"),"510")
         self.assertEqual({c.attrib["id"] for c in root.findall(".//control") if "id" in c.attrib},
-                         {"200","201","202","203","204","205","206","207","208","209","308","300","301","302","510","516"})
+                         {"200","201","202","203","204","205","206","207","208","209","210","211","212","308","300","301","302","510","516"})
         listing=root.find(".//control[@id='510']")
         self.assertEqual(listing.get("type"),"list")
         self.assertEqual(listing.findtext("onleft"),"302")
@@ -259,6 +259,30 @@ class ExplorerTest(unittest.TestCase):
             self.assertEqual(m.resolve_image(d,"img.jpg"),str(p/"img.jpg"))
             for target in ("../image.jpg","smb://server/img.jpg","//host/img.jpg","non-image.jpg","image.svg"):
                 self.assertIsNone(m.resolve_image(d,target))
+    def test_inline_screenshot_prefers_manifest_without_opening_readme(self):
+        api = self.load()
+        pick = api["_local_screenshots"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p/"first.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"fixture")
+            (p/"second.jpg").write_bytes(b"\xff\xd8\xfffixture")
+            with patch.dict(pick.__globals__, {"read_local_doc":lambda *a, **k:self.fail("unnecessary README read")}):
+                found = pick(d, {"screenshots":["https://example.invalid/remote.png",
+                                                "missing.png", "first.png", "second.jpg"]}, limit=1)
+            self.assertEqual(found, [("Screenshot", str(p/"first.png"))])
+
+    def test_local_screenshot_fallback_skips_unsafe_and_deduplicates(self):
+        pick = self.load()["_local_screenshots"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p/"ok.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"fixture")
+            (p/"README.md").write_text("![remote](https://example.invalid/a.png)\n"
+                                       "![escaping](../a.png)\n![Example](ok.png)\n"
+                                       "![also](ok.png)\n")
+            self.assertEqual(pick(d, {}, limit=1), [("Example", str(p/"ok.png"))])
+            self.assertEqual(pick(d, {"screenshots":["ok.png"]}), [("Screenshot", str(p/"ok.png"))])
+            self.assertEqual(pick("", {"screenshots":["ok.png"]}), [])
+
     def test_public_targets_are_strict_and_canonical(self):
         import public_targets as m
         self.assertEqual(m.github_repo("https://github.com/xbmc/xbmc.git"),("xbmc","xbmc"))
